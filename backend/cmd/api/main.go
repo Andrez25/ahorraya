@@ -1,0 +1,80 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/Andrez25/ahorraya/internal/basedatos"
+	"github.com/Andrez25/ahorraya/internal/bitacora"
+	"github.com/Andrez25/ahorraya/internal/config"
+	"github.com/Andrez25/ahorraya/internal/controladores"
+	"github.com/Andrez25/ahorraya/internal/rutas"
+)
+
+func main() {
+	if err := ejecutar(); err != nil {
+		slog.Error("la API terminó con error", "error", err)
+		os.Exit(1)
+	}
+}
+
+func ejecutar() error {
+	cfg, err := config.Cargar()
+	if err != nil {
+		return err
+	}
+
+	registro := bitacora.Nueva(cfg.EsProduccion())
+	slog.SetDefault(registro)
+
+	ctx, detener := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer detener()
+
+	pool, err := basedatos.Conectar(ctx, cfg.URLBaseDatos, cfg.MaxConexiones)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+
+	enrutador := rutas.Configurar(rutas.Dependencias{
+		Registro:     registro,
+		EsProduccion: cfg.EsProduccion(),
+		Salud:        controladores.NuevoControladorSalud(pool),
+	})
+
+	servidor := &http.Server{
+		Addr:              ":" + cfg.Puerto,
+		Handler:           enrutador,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       cfg.TiempoLectura,
+		WriteTimeout:      cfg.TiempoEscritura,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    1 << 20,
+	}
+
+	errores := make(chan error, 1)
+	go func() {
+		registro.Info("servidor iniciado", "puerto", cfg.Puerto, "entorno", cfg.Entorno)
+		if err := servidor.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			errores <- err
+		}
+	}()
+
+	select {
+	case err := <-errores:
+		return err
+	case <-ctx.Done():
+	}
+
+	registro.Info("apagando servidor de forma ordenada")
+	ctxApagado, cancelar := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancelar()
+
+	return servidor.Shutdown(ctxApagado)
+}

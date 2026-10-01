@@ -1,0 +1,5 @@
+DROP TABLE IF EXISTS usuarios;
+DROP TABLE IF EXISTS ejecuciones_scraping;
+DROP TABLE IF EXISTS precios;
+DROP TABLE IF EXISTS productos;
+DROP TABLE IF EXISTS tiendas;
