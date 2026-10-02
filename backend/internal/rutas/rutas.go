@@ -24,6 +24,7 @@ type Dependencias struct {
 	Catalogo      *controladores.ControladorCatalogo
 	Autenticacion *controladores.ControladorAutenticacion
 	Favoritos     *controladores.ControladorFavoritos
+	Listas        *controladores.ControladorListas
 }
 
 func Configurar(dep Dependencias) *gin.Engine {
@@ -80,6 +81,16 @@ func Configurar(dep Dependencias) *gin.Engine {
 	cuenta.GET("/favoritos", dep.Favoritos.Listar)
 	cuenta.POST("/favoritos", dep.Favoritos.Agregar)
 	cuenta.DELETE("/favoritos/:producto_id", dep.Favoritos.Quitar)
+
+	cuenta.GET("/listas", dep.Listas.Listar)
+	cuenta.POST("/listas", dep.Listas.Crear)
+	cuenta.GET("/listas/:lista_id", dep.Listas.Detalle)
+	cuenta.PATCH("/listas/:lista_id", dep.Listas.Renombrar)
+	cuenta.DELETE("/listas/:lista_id", dep.Listas.Eliminar)
+	cuenta.GET("/listas/:lista_id/comparar", dep.Listas.Comparar)
+	cuenta.POST("/listas/:lista_id/items", dep.Listas.AgregarItem)
+	cuenta.PATCH("/listas/:lista_id/items/:producto_id", dep.Listas.ActualizarItem)
+	cuenta.DELETE("/listas/:lista_id/items/:producto_id", dep.Listas.QuitarItem)
 
 	return enrutador
 }

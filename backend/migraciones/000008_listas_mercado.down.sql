@@ -1,0 +1,2 @@
+DROP TABLE IF EXISTS items_lista;
+DROP TABLE IF EXISTS listas;

@@ -71,6 +71,8 @@ func ejecutar() error {
 		Autenticacion: controladores.NuevoControladorAutenticacion(servicioAutenticacion, registro),
 		Favoritos: controladores.NuevoControladorFavoritos(
 			servicios.NuevoServicioFavoritos(repositorios.NuevoRepositorioFavoritos(pool)), registro),
+		Listas: controladores.NuevoControladorListas(
+			servicios.NuevoServicioListas(repositorios.NuevoRepositorioListas(pool)), registro),
 	})
 
 	servidor := &http.Server{
