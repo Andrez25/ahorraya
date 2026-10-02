@@ -14,6 +14,7 @@ import (
 	"github.com/Andrez25/ahorraya/internal/bitacora"
 	"github.com/Andrez25/ahorraya/internal/config"
 	"github.com/Andrez25/ahorraya/internal/controladores"
+	"github.com/Andrez25/ahorraya/internal/correo"
 	"github.com/Andrez25/ahorraya/internal/middleware"
 	"github.com/Andrez25/ahorraya/internal/repositorios"
 	"github.com/Andrez25/ahorraya/internal/rutas"
@@ -51,9 +52,15 @@ func ejecutar() error {
 		return err
 	}
 
+	enviador, err := correo.NuevoEnviador(correo.ConfigSMTP(cfg.SMTP), registro)
+	if err != nil {
+		return err
+	}
+	repositorioUsuarios := repositorios.NuevoRepositorioUsuarios(pool)
+
 	servicioCatalogo := servicios.NuevoServicioCatalogo(repositorios.NuevoRepositorioCatalogo(pool))
 	servicioAutenticacion, err := servicios.NuevoServicioAutenticacion(
-		repositorios.NuevoRepositorioUsuarios(pool), gestorTokens, registro)
+		repositorioUsuarios, gestorTokens, registro)
 	if err != nil {
 		return err
 	}
@@ -73,6 +80,10 @@ func ejecutar() error {
 			servicios.NuevoServicioFavoritos(repositorios.NuevoRepositorioFavoritos(pool)), registro),
 		Listas: controladores.NuevoControladorListas(
 			servicios.NuevoServicioListas(repositorios.NuevoRepositorioListas(pool)), registro),
+		Recuperacion: controladores.NuevoControladorRecuperacion(
+			servicios.NuevoServicioRecuperacion(repositorioUsuarios, enviador, cfg.URLFrontend, registro), registro),
+		Alertas: controladores.NuevoControladorAlertas(
+			servicios.NuevoServicioAlertas(repositorios.NuevoRepositorioAlertas(pool), enviador, registro), registro),
 	})
 
 	servidor := &http.Server{

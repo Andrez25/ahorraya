@@ -22,6 +22,8 @@ services:
     env_file: .env
     environment:
       URL_BASE_DATOS: postgres://ahorraya:ahorraya_local@postgres:5432/ahorraya?sslmode=disable
+      SMTP_HOST: mailpit
+      SMTP_PUERTO: "1025"
     ports:
       - "8080:8080"
     depends_on:
@@ -36,9 +38,19 @@ services:
     env_file: .env
     environment:
       URL_BASE_DATOS: postgres://ahorraya:ahorraya_local@postgres:5432/ahorraya?sslmode=disable
+      SMTP_HOST: mailpit
+      SMTP_PUERTO: "1025"
     depends_on:
       postgres:
         condition: service_healthy
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: ahorraya_mailpit
+    ports:
+      - "8025:8025"
+      - "1025:1025"
     restart: unless-stopped
 
 volumes:

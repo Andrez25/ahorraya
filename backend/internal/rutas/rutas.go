@@ -25,6 +25,8 @@ type Dependencias struct {
 	Autenticacion *controladores.ControladorAutenticacion
 	Favoritos     *controladores.ControladorFavoritos
 	Listas        *controladores.ControladorListas
+	Recuperacion  *controladores.ControladorRecuperacion
+	Alertas       *controladores.ControladorAlertas
 }
 
 func Configurar(dep Dependencias) *gin.Engine {
@@ -68,6 +70,8 @@ func Configurar(dep Dependencias) *gin.Engine {
 	autenticacion.POST("/iniciar-sesion", dep.Autenticacion.IniciarSesion)
 	autenticacion.POST("/renovar", dep.Autenticacion.Renovar)
 	autenticacion.POST("/cerrar-sesion", dep.Autenticacion.CerrarSesion)
+	autenticacion.POST("/recuperar-contrasena", dep.Recuperacion.Solicitar)
+	autenticacion.POST("/restablecer-contrasena", dep.Recuperacion.Restablecer)
 
 	cuenta := v1.Group("/usuarios/yo")
 	cuenta.Use(
@@ -91,6 +95,10 @@ func Configurar(dep Dependencias) *gin.Engine {
 	cuenta.POST("/listas/:lista_id/items", dep.Listas.AgregarItem)
 	cuenta.PATCH("/listas/:lista_id/items/:producto_id", dep.Listas.ActualizarItem)
 	cuenta.DELETE("/listas/:lista_id/items/:producto_id", dep.Listas.QuitarItem)
+
+	cuenta.GET("/alertas", dep.Alertas.Listar)
+	cuenta.POST("/alertas", dep.Alertas.Guardar)
+	cuenta.DELETE("/alertas/:producto_id", dep.Alertas.Quitar)
 
 	return enrutador
 }

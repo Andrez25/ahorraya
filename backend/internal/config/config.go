@@ -24,9 +24,19 @@ type Config struct {
 	JWTSecreto      string
 	DuracionAcceso  time.Duration
 	DuracionSesion  time.Duration
+	URLFrontend     string
+	SMTP            ConfigSMTP
 	TiempoLectura   time.Duration
 	TiempoEscritura time.Duration
 	Scraping        ConfigScraping
+}
+
+type ConfigSMTP struct {
+	Host       string
+	Puerto     int
+	Usuario    string
+	Contrasena string
+	Remitente  string
 }
 
 type ConfigScraping struct {
@@ -58,6 +68,14 @@ func Cargar() (*Config, error) {
 		JWTSecreto:      os.Getenv("JWT_SECRETO"),
 		DuracionAcceso:  obtenerDuracion("JWT_DURACION_ACCESO", 15*time.Minute),
 		DuracionSesion:  obtenerDuracion("JWT_DURACION_SESION", 7*24*time.Hour),
+		URLFrontend:     obtener("URL_FRONTEND", "http://localhost:5173"),
+		SMTP: ConfigSMTP{
+			Host:       os.Getenv("SMTP_HOST"),
+			Puerto:     obtenerEntero("SMTP_PUERTO", 587),
+			Usuario:    os.Getenv("SMTP_USUARIO"),
+			Contrasena: os.Getenv("SMTP_CONTRASENA"),
+			Remitente:  obtener("SMTP_REMITENTE", "AhorraYa <no-responder@ahorraya.local>"),
+		},
 		TiempoLectura:   obtenerDuracion("SERVIDOR_TIEMPO_LECTURA", 10*time.Second),
 		TiempoEscritura: obtenerDuracion("SERVIDOR_TIEMPO_ESCRITURA", 15*time.Second),
 		Scraping: ConfigScraping{

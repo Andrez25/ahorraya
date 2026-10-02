@@ -14,6 +14,7 @@ import (
 	"github.com/Andrez25/ahorraya/internal/basedatos"
 	"github.com/Andrez25/ahorraya/internal/bitacora"
 	"github.com/Andrez25/ahorraya/internal/config"
+	"github.com/Andrez25/ahorraya/internal/correo"
 	"github.com/Andrez25/ahorraya/internal/repositorios"
 	"github.com/Andrez25/ahorraya/internal/scraping"
 	"github.com/Andrez25/ahorraya/internal/scraping/vtex"
@@ -60,11 +61,25 @@ func ejecutar(modo string) error {
 		return err
 	}
 
+	enviador, err := correo.NuevoEnviador(correo.ConfigSMTP(cfg.SMTP), registro)
+	if err != nil {
+		return err
+	}
+	alertas := servicios.NuevoServicioAlertas(repositorios.NuevoRepositorioAlertas(pool), enviador, registro)
+
+	ciclo := func(ctx context.Context) error {
+		errScraping := servicio.EjecutarTodo(ctx)
+		if err := alertas.NotificarBajadas(ctx); err != nil {
+			registro.Error("falló la revisión de alertas de precio", "error", err)
+		}
+		return errScraping
+	}
+
 	switch modo {
 	case "unico":
-		return servicio.EjecutarTodo(ctx)
+		return ciclo(ctx)
 	case "programado":
-		return programar(ctx, cfg.Scraping.Horario, zona, servicio, registro)
+		return programar(ctx, cfg.Scraping.Horario, zona, ciclo, registro)
 	default:
 		return fmt.Errorf("modo inválido %q: use unico o programado", modo)
 	}
@@ -103,14 +118,14 @@ func construirServicio(ctx context.Context, cfg *config.Config, pool *pgxpool.Po
 	return servicios.NuevoServicioScraping(repositorio, registro, opciones, proveedores...), nil
 }
 
-func programar(ctx context.Context, horario string, zona *time.Location, servicio *servicios.ServicioScraping, registro *slog.Logger) error {
+func programar(ctx context.Context, horario string, zona *time.Location, ciclo func(context.Context) error, registro *slog.Logger) error {
 	planificador := cron.New(
 		cron.WithLocation(zona),
 		cron.WithChain(cron.SkipIfStillRunning(cron.DiscardLogger)),
 	)
 
 	_, err := planificador.AddFunc(horario, func() {
-		if err := servicio.EjecutarTodo(ctx); err != nil {
+		if err := ciclo(ctx); err != nil {
 			registro.Error("scraping programado con errores", "error", err)
 		}
 	})
