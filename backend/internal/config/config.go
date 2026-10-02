@@ -30,6 +30,7 @@ type ConfigScraping struct {
 	LimitePorTermino int
 	TamanoLote       int
 	UmbralCorte      int
+	DiasRetencion    int
 }
 
 func Cargar() (*Config, error) {
@@ -52,6 +53,7 @@ func Cargar() (*Config, error) {
 			LimitePorTermino: obtenerEntero("SCRAPING_LIMITE_POR_TERMINO", 100),
 			TamanoLote:       obtenerEntero("SCRAPING_TAMANO_LOTE", 200),
 			UmbralCorte:      obtenerEntero("SCRAPING_UMBRAL_CORTE", 3),
+			DiasRetencion:    obtenerEntero("SCRAPING_DIAS_RETENCION", 60),
 		},
 	}
 

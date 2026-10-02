@@ -97,6 +97,7 @@ func construirServicio(ctx context.Context, cfg *config.Config, pool *pgxpool.Po
 		LimitePorTermino: cfg.Scraping.LimitePorTermino,
 		TamanoLote:       cfg.Scraping.TamanoLote,
 		UmbralCorte:      cfg.Scraping.UmbralCorte,
+		DiasRetencion:    cfg.Scraping.DiasRetencion,
 	}
 
 	return servicios.NuevoServicioScraping(repositorio, registro, opciones, proveedores...), nil

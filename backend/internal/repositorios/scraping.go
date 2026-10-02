@@ -126,6 +126,39 @@ func (r *RepositorioScraping) GuardarLote(ctx context.Context, tiendaID int16, f
 	return nil
 }
 
+func (r *RepositorioScraping) LimpiarAntiguos(ctx context.Context, fechaLimite time.Time) (modelos.ResultadoLimpieza, error) {
+	limite := pgtype.Date{Time: fechaLimite, Valid: true}
+	var resultado modelos.ResultadoLimpieza
+
+	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
+		etiqueta, err := tx.Exec(ctx, `DELETE FROM precios WHERE fecha_captura < $1`, limite)
+		if err != nil {
+			return err
+		}
+		resultado.Precios = etiqueta.RowsAffected()
+
+		etiqueta, err = tx.Exec(ctx, `
+DELETE FROM productos p
+WHERE NOT EXISTS (SELECT 1 FROM precios pr WHERE pr.producto_id = p.id)`)
+		if err != nil {
+			return err
+		}
+		resultado.Productos = etiqueta.RowsAffected()
+
+		etiqueta, err = tx.Exec(ctx, `DELETE FROM ejecuciones_scraping WHERE iniciado_en < $1`, fechaLimite)
+		if err != nil {
+			return err
+		}
+		resultado.Ejecuciones = etiqueta.RowsAffected()
+		return nil
+	})
+	if err != nil {
+		return modelos.ResultadoLimpieza{}, fmt.Errorf("limpiar datos antiguos: %w", err)
+	}
+
+	return resultado, nil
+}
+
 func truncar(texto string, maximo int) string {
 	runas := []rune(texto)
 	if len(runas) <= maximo {

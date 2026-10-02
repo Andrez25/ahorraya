@@ -19,6 +19,7 @@ type AlmacenScraping interface {
 	IniciarEjecucion(ctx context.Context, tiendaID int16) (int64, error)
 	FinalizarEjecucion(ctx context.Context, id int64, procesados int, errEjecucion error) error
 	GuardarLote(ctx context.Context, tiendaID int16, fecha time.Time, productos []scraping.ProductoExtraido) error
+	LimpiarAntiguos(ctx context.Context, fechaLimite time.Time) (modelos.ResultadoLimpieza, error)
 }
 
 type OpcionesScraping struct {
@@ -27,6 +28,7 @@ type OpcionesScraping struct {
 	LimitePorTermino int
 	TamanoLote       int
 	UmbralCorte      int
+	DiasRetencion    int
 }
 
 type ServicioScraping struct {
@@ -94,6 +96,8 @@ func (s *ServicioScraping) EjecutarTodo(ctx context.Context) error {
 	}
 
 	grupo.Wait()
+
+	s.limpiarAntiguos(ctx, fecha)
 
 	if len(fallidas) > 0 {
 		return fmt.Errorf("fallaron las tiendas: %s", strings.Join(fallidas, ", "))
@@ -208,6 +212,23 @@ func (s *ServicioScraping) extraerYGuardar(ctx context.Context, tienda modelos.T
 		return procesados, terminosFallidos, errors.New("todas las búsquedas fallaron")
 	}
 	return procesados, terminosFallidos, nil
+}
+
+func (s *ServicioScraping) limpiarAntiguos(ctx context.Context, fecha time.Time) {
+	fechaLimite := fecha.AddDate(0, 0, -s.opciones.DiasRetencion)
+
+	resultado, err := s.almacen.LimpiarAntiguos(ctx, fechaLimite)
+	if err != nil {
+		s.registro.Error("falló la limpieza de datos antiguos", "error", err)
+		return
+	}
+
+	s.registro.Info("limpieza de datos antiguos completada",
+		"anteriores_a", fechaLimite.Format(time.DateOnly),
+		"precios_borrados", resultado.Precios,
+		"productos_borrados", resultado.Productos,
+		"ejecuciones_borradas", resultado.Ejecuciones,
+	)
 }
 
 func (s *ServicioScraping) fechaHoy() time.Time {

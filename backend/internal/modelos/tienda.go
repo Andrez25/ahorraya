@@ -9,3 +9,9 @@ type Tienda struct {
 	PausaMs        int32
 	LimiteBusqueda int32
 }
+
+type ResultadoLimpieza struct {
+	Precios     int64
+	Productos   int64
+	Ejecuciones int64
+}
