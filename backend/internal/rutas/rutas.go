@@ -10,14 +10,19 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+const tamanoMaximoCuerpo = 1 << 20
+
 type Dependencias struct {
-	Registro     *slog.Logger
-	EsProduccion bool
-	OrigenesCORS []string
-	Proxies      []string
-	Limitador    *middleware.LimitadorPeticiones
-	Salud        *controladores.ControladorSalud
-	Catalogo     *controladores.ControladorCatalogo
+	Registro      *slog.Logger
+	EsProduccion  bool
+	OrigenesCORS  []string
+	Proxies       []string
+	Limitador     *middleware.LimitadorPeticiones
+	LimitadorAuth *middleware.LimitadorPeticiones
+	Tokens        middleware.ValidadorTokens
+	Salud         *controladores.ControladorSalud
+	Catalogo      *controladores.ControladorCatalogo
+	Autenticacion *controladores.ControladorAutenticacion
 }
 
 func Configurar(dep Dependencias) *gin.Engine {
@@ -54,6 +59,23 @@ func Configurar(dep Dependencias) *gin.Engine {
 	publico.GET("/productos", dep.Catalogo.Buscar)
 	publico.GET("/productos/:id/historial", dep.Catalogo.Historial)
 	publico.GET("/comparar", dep.Catalogo.Comparar)
+
+	autenticacion := v1.Group("/auth")
+	autenticacion.Use(dep.LimitadorAuth.Middleware(), middleware.LimiteCuerpo(tamanoMaximoCuerpo))
+	autenticacion.POST("/registro", dep.Autenticacion.Registrar)
+	autenticacion.POST("/iniciar-sesion", dep.Autenticacion.IniciarSesion)
+	autenticacion.POST("/renovar", dep.Autenticacion.Renovar)
+	autenticacion.POST("/cerrar-sesion", dep.Autenticacion.CerrarSesion)
+
+	cuenta := v1.Group("/usuarios/yo")
+	cuenta.Use(
+		dep.Limitador.Middleware(),
+		middleware.LimiteCuerpo(tamanoMaximoCuerpo),
+		middleware.RequiereAutenticacion(dep.Tokens),
+	)
+	cuenta.GET("", dep.Autenticacion.Perfil)
+	cuenta.PATCH("", dep.Autenticacion.ActualizarPerfil)
+	cuenta.PUT("/contrasena", dep.Autenticacion.CambiarContrasena)
 
 	return enrutador
 }

@@ -17,6 +17,7 @@ import (
 	"github.com/Andrez25/ahorraya/internal/middleware"
 	"github.com/Andrez25/ahorraya/internal/repositorios"
 	"github.com/Andrez25/ahorraya/internal/rutas"
+	"github.com/Andrez25/ahorraya/internal/seguridad"
 	"github.com/Andrez25/ahorraya/internal/servicios"
 )
 
@@ -45,16 +46,29 @@ func ejecutar() error {
 	}
 	defer pool.Close()
 
+	gestorTokens, err := seguridad.NuevoGestorTokens(cfg.JWTSecreto, cfg.DuracionAcceso, cfg.DuracionSesion)
+	if err != nil {
+		return err
+	}
+
 	servicioCatalogo := servicios.NuevoServicioCatalogo(repositorios.NuevoRepositorioCatalogo(pool))
+	servicioAutenticacion, err := servicios.NuevoServicioAutenticacion(
+		repositorios.NuevoRepositorioUsuarios(pool), gestorTokens, registro)
+	if err != nil {
+		return err
+	}
 
 	enrutador := rutas.Configurar(rutas.Dependencias{
-		Registro:     registro,
-		EsProduccion: cfg.EsProduccion(),
-		OrigenesCORS: cfg.OrigenesCORS,
-		Proxies:      cfg.Proxies,
-		Limitador:    middleware.NuevoLimitadorPeticiones(ctx, cfg.LimitePorMinuto, cfg.LimiteRafaga),
-		Salud:        controladores.NuevoControladorSalud(pool),
-		Catalogo:     controladores.NuevoControladorCatalogo(servicioCatalogo, registro),
+		Registro:      registro,
+		EsProduccion:  cfg.EsProduccion(),
+		OrigenesCORS:  cfg.OrigenesCORS,
+		Proxies:       cfg.Proxies,
+		Limitador:     middleware.NuevoLimitadorPeticiones(ctx, cfg.LimitePorMinuto, cfg.LimiteRafaga),
+		LimitadorAuth: middleware.NuevoLimitadorPeticiones(ctx, cfg.LimiteAuth, cfg.RafagaAuth),
+		Tokens:        gestorTokens,
+		Salud:         controladores.NuevoControladorSalud(pool),
+		Catalogo:      controladores.NuevoControladorCatalogo(servicioCatalogo, registro),
+		Autenticacion: controladores.NuevoControladorAutenticacion(servicioAutenticacion, registro),
 	})
 
 	servidor := &http.Server{

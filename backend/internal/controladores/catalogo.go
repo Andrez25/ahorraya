@@ -1,12 +1,10 @@
 package controladores
 
 import (
-	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
 
-	"github.com/Andrez25/ahorraya/internal/middleware"
 	"github.com/Andrez25/ahorraya/internal/servicios"
 	"github.com/gin-gonic/gin"
 )
@@ -29,7 +27,7 @@ func (c *ControladorCatalogo) Buscar(ctx *gin.Context) {
 		Tamano:   enteroDeConsulta(ctx, "tamano"),
 	})
 	if err != nil {
-		c.responderError(ctx, err)
+		responderError(ctx, c.registro, err)
 		return
 	}
 	ctx.JSON(http.StatusOK, gin.H{"datos": productos, "paginacion": paginacion})
@@ -43,7 +41,7 @@ func (c *ControladorCatalogo) Comparar(ctx *gin.Context) {
 		Tamano:        enteroDeConsulta(ctx, "tamano"),
 	})
 	if err != nil {
-		c.responderError(ctx, err)
+		responderError(ctx, c.registro, err)
 		return
 	}
 	ctx.JSON(http.StatusOK, gin.H{"datos": grupos, "paginacion": paginacion})
@@ -58,7 +56,7 @@ func (c *ControladorCatalogo) Historial(ctx *gin.Context) {
 
 	puntos, err := c.servicio.Historial(ctx.Request.Context(), id, enteroDeConsulta(ctx, "dias"))
 	if err != nil {
-		c.responderError(ctx, err)
+		responderError(ctx, c.registro, err)
 		return
 	}
 	ctx.JSON(http.StatusOK, gin.H{"datos": puntos})
@@ -67,26 +65,10 @@ func (c *ControladorCatalogo) Historial(ctx *gin.Context) {
 func (c *ControladorCatalogo) Tiendas(ctx *gin.Context) {
 	tiendas, err := c.servicio.Tiendas(ctx.Request.Context())
 	if err != nil {
-		c.responderError(ctx, err)
+		responderError(ctx, c.registro, err)
 		return
 	}
 	ctx.JSON(http.StatusOK, gin.H{"datos": tiendas})
-}
-
-func (c *ControladorCatalogo) responderError(ctx *gin.Context, err error) {
-	switch {
-	case errors.Is(err, servicios.ErrParametroInvalido):
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-	case errors.Is(err, servicios.ErrNoEncontrado):
-		ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-	default:
-		c.registro.Error("error interno",
-			"id", ctx.GetString(middleware.ClaveIDPeticion),
-			"ruta", ctx.FullPath(),
-			"error", err,
-		)
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "error interno del servidor"})
-	}
 }
 
 func enteroDeConsulta(ctx *gin.Context, clave string) int {

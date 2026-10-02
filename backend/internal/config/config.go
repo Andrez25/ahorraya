@@ -19,6 +19,11 @@ type Config struct {
 	Proxies         []string
 	LimitePorMinuto int
 	LimiteRafaga    int
+	LimiteAuth      int
+	RafagaAuth      int
+	JWTSecreto      string
+	DuracionAcceso  time.Duration
+	DuracionSesion  time.Duration
 	TiempoLectura   time.Duration
 	TiempoEscritura time.Duration
 	Scraping        ConfigScraping
@@ -48,6 +53,11 @@ func Cargar() (*Config, error) {
 		Proxies:         obtenerLista("PROXIES_CONFIABLES", ""),
 		LimitePorMinuto: obtenerEntero("LIMITE_PETICIONES_POR_MINUTO", 60),
 		LimiteRafaga:    obtenerEntero("LIMITE_RAFAGA", 20),
+		LimiteAuth:      obtenerEntero("LIMITE_AUTH_POR_MINUTO", 10),
+		RafagaAuth:      obtenerEntero("LIMITE_AUTH_RAFAGA", 5),
+		JWTSecreto:      os.Getenv("JWT_SECRETO"),
+		DuracionAcceso:  obtenerDuracion("JWT_DURACION_ACCESO", 15*time.Minute),
+		DuracionSesion:  obtenerDuracion("JWT_DURACION_SESION", 7*24*time.Hour),
 		TiempoLectura:   obtenerDuracion("SERVIDOR_TIEMPO_LECTURA", 10*time.Second),
 		TiempoEscritura: obtenerDuracion("SERVIDOR_TIEMPO_ESCRITURA", 15*time.Second),
 		Scraping: ConfigScraping{
