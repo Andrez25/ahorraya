@@ -69,6 +69,8 @@ func ejecutar() error {
 		Salud:         controladores.NuevoControladorSalud(pool),
 		Catalogo:      controladores.NuevoControladorCatalogo(servicioCatalogo, registro),
 		Autenticacion: controladores.NuevoControladorAutenticacion(servicioAutenticacion, registro),
+		Favoritos: controladores.NuevoControladorFavoritos(
+			servicios.NuevoServicioFavoritos(repositorios.NuevoRepositorioFavoritos(pool)), registro),
 	})
 
 	servidor := &http.Server{

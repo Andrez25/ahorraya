@@ -23,6 +23,7 @@ type Dependencias struct {
 	Salud         *controladores.ControladorSalud
 	Catalogo      *controladores.ControladorCatalogo
 	Autenticacion *controladores.ControladorAutenticacion
+	Favoritos     *controladores.ControladorFavoritos
 }
 
 func Configurar(dep Dependencias) *gin.Engine {
@@ -76,6 +77,9 @@ func Configurar(dep Dependencias) *gin.Engine {
 	cuenta.GET("", dep.Autenticacion.Perfil)
 	cuenta.PATCH("", dep.Autenticacion.ActualizarPerfil)
 	cuenta.PUT("/contrasena", dep.Autenticacion.CambiarContrasena)
+	cuenta.GET("/favoritos", dep.Favoritos.Listar)
+	cuenta.POST("/favoritos", dep.Favoritos.Agregar)
+	cuenta.DELETE("/favoritos/:producto_id", dep.Favoritos.Quitar)
 
 	return enrutador
 }

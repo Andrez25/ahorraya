@@ -19,7 +19,8 @@ func responderError(ctx *gin.Context, registro *slog.Logger, err error) {
 	case errors.Is(err, servicios.ErrCredencialesInvalidas), errors.Is(err, servicios.ErrSesionInvalida):
 		ctx.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 	case errors.Is(err, servicios.ErrNoEncontrado):
-		ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		mensaje := strings.TrimPrefix(err.Error(), servicios.ErrNoEncontrado.Error()+": ")
+		ctx.JSON(http.StatusNotFound, gin.H{"error": mensaje})
 	case errors.Is(err, servicios.ErrCorreoRegistrado):
 		ctx.JSON(http.StatusConflict, gin.H{"error": err.Error()})
 	case errors.Is(err, servicios.ErrCuentaBloqueada):
