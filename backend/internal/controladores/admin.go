@@ -25,6 +25,7 @@ type solicitudTienda struct {
 	PausaMs        *int32  `json:"pausa_ms"`
 	LimiteBusqueda *int32  `json:"limite_busqueda"`
 	CategoriaRaiz  *string `json:"categoria_raiz"`
+	Excluidas      *string `json:"categorias_excluidas"`
 }
 
 type solicitudTermino struct {

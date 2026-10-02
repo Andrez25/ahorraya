@@ -13,7 +13,8 @@ import (
 )
 
 const sqlTiendasAdmin = `
-SELECT t.id, t.codigo, t.nombre, t.url_base, t.activa, COALESCE(t.categoria_raiz, ''), t.pausa_ms, t.limite_busqueda,
+SELECT t.id, t.codigo, t.nombre, t.url_base, t.activa, COALESCE(t.categoria_raiz, ''),
+       COALESCE(t.categorias_excluidas, ''), COALESCE(t.plataforma, ''), t.pausa_ms, t.limite_busqueda,
        (SELECT COUNT(*) FROM productos p WHERE p.tienda_id = t.id AND p.activo),
        e.estado, e.productos_procesados, e.mensaje_error, e.iniciado_en, e.finalizado_en
 FROM tiendas t
@@ -92,14 +93,21 @@ func (r *RepositorioAdmin) ActualizarTienda(ctx context.Context, codigo string, 
 	if cambiarCategoria {
 		categoria = *cambios.CategoriaRaiz
 	}
+	cambiarExcluidas := cambios.Excluidas != nil
+	excluidas := ""
+	if cambiarExcluidas {
+		excluidas = *cambios.Excluidas
+	}
 
 	resultado, err := r.pool.Exec(ctx, `
 UPDATE tiendas SET
     activa          = COALESCE($2, activa),
     pausa_ms        = COALESCE($3, pausa_ms),
     limite_busqueda = COALESCE($4, limite_busqueda),
-    categoria_raiz  = CASE WHEN $5::boolean THEN NULLIF($6::text, '') ELSE categoria_raiz END
-WHERE codigo = $1`, codigo, cambios.Activa, cambios.PausaMs, cambios.LimiteBusqueda, cambiarCategoria, categoria)
+    categoria_raiz  = CASE WHEN $5::boolean THEN NULLIF($6::text, '') ELSE categoria_raiz END,
+    categorias_excluidas = CASE WHEN $7::boolean THEN NULLIF($8::text, '') ELSE categorias_excluidas END
+WHERE codigo = $1`, codigo, cambios.Activa, cambios.PausaMs, cambios.LimiteBusqueda,
+		cambiarCategoria, categoria, cambiarExcluidas, excluidas)
 	if err != nil {
 		return modelos.TiendaAdmin{}, fmt.Errorf("actualizar tienda: %w", err)
 	}
@@ -349,7 +357,7 @@ func escanearTiendaAdmin(fila pgx.Row) (modelos.TiendaAdmin, error) {
 
 	err := fila.Scan(
 		&tienda.ID, &tienda.Codigo, &tienda.Nombre, &tienda.URLBase, &tienda.Activa, &tienda.CategoriaRaiz,
-		&tienda.PausaMs, &tienda.LimiteBusqueda, &tienda.Productos,
+		&tienda.Excluidas, &tienda.Plataforma, &tienda.PausaMs, &tienda.LimiteBusqueda, &tienda.Productos,
 		&estado, &procesados, &mensajeError, &iniciadoEn, &finalizadoEn,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {

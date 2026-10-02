@@ -44,7 +44,7 @@ func NuevoRepositorioScraping(pool *pgxpool.Pool) *RepositorioScraping {
 }
 
 func (r *RepositorioScraping) TiendasActivas(ctx context.Context) ([]modelos.Tienda, error) {
-	filas, err := r.pool.Query(ctx, `SELECT id, codigo, nombre, url_base, COALESCE(categoria_raiz, ''), pausa_ms, limite_busqueda FROM tiendas WHERE activa ORDER BY id`)
+	filas, err := r.pool.Query(ctx, `SELECT id, codigo, nombre, url_base, COALESCE(categoria_raiz, ''), pausa_ms, limite_busqueda, COALESCE(categorias_excluidas, ''), COALESCE(plataforma, '') FROM tiendas WHERE activa ORDER BY id`)
 	if err != nil {
 		return nil, fmt.Errorf("consultar tiendas activas: %w", err)
 	}

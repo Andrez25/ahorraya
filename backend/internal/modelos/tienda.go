@@ -8,6 +8,8 @@ type Tienda struct {
 	CategoriaRaiz  string
 	PausaMs        int32
 	LimiteBusqueda int32
+	Excluidas      string
+	Plataforma     string
 }
 
 type ResultadoLimpieza struct {

@@ -34,6 +34,8 @@ type TiendaAdmin struct {
 	URLBase         string            `json:"url_base"`
 	Activa          bool              `json:"activa"`
 	CategoriaRaiz   string            `json:"categoria_raiz"`
+	Excluidas       string            `json:"categorias_excluidas"`
+	Plataforma      string            `json:"plataforma"`
 	PausaMs         int32             `json:"pausa_ms"`
 	LimiteBusqueda  int32             `json:"limite_busqueda"`
 	Productos       int64             `json:"productos"`
@@ -45,6 +47,7 @@ type CambiosTienda struct {
 	PausaMs        *int32
 	LimiteBusqueda *int32
 	CategoriaRaiz  *string
+	Excluidas      *string
 }
 
 type Ejecucion struct {

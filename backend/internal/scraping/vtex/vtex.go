@@ -16,22 +16,20 @@ const (
 )
 
 type Proveedor struct {
-	codigo        string
-	urlBase       string
-	categoriaRaiz string
-	cliente       *scraping.ClienteHTTP
+	codigo    string
+	urlBase   string
+	raices    []string
+	excluidas []string
+	cliente   *scraping.ClienteHTTP
 }
 
-func Nuevo(codigo, urlBase, categoriaRaiz string, cliente *scraping.ClienteHTTP) *Proveedor {
-	categoriaRaiz = strings.Trim(categoriaRaiz, "/")
-	if categoriaRaiz != "" {
-		categoriaRaiz = "/" + categoriaRaiz + "/"
-	}
+func Nuevo(codigo, urlBase, categoriasRaiz, categoriasExcluidas string, cliente *scraping.ClienteHTTP) *Proveedor {
 	return &Proveedor{
-		codigo:        codigo,
-		urlBase:       strings.TrimRight(urlBase, "/"),
-		categoriaRaiz: strings.ToLower(categoriaRaiz),
-		cliente:       cliente,
+		codigo:    codigo,
+		urlBase:   strings.TrimRight(urlBase, "/"),
+		raices:    prefijosCategoria(categoriasRaiz),
+		excluidas: prefijosCategoria(categoriasExcluidas),
+		cliente:   cliente,
 	}
 }
 
@@ -66,15 +64,39 @@ func (p *Proveedor) Buscar(ctx context.Context, termino string, limite int) ([]s
 }
 
 func (p *Proveedor) perteneceACategoria(categorias []string) bool {
-	if p.categoriaRaiz == "" {
+	normalizadas := make([]string, 0, len(categorias))
+	for _, categoria := range categorias {
+		normalizada := strings.ToLower(categoria)
+		for _, excluida := range p.excluidas {
+			if strings.HasPrefix(normalizada, excluida) {
+				return false
+			}
+		}
+		normalizadas = append(normalizadas, normalizada)
+	}
+
+	if len(p.raices) == 0 {
 		return true
 	}
-	for _, categoria := range categorias {
-		if strings.HasPrefix(strings.ToLower(categoria), p.categoriaRaiz) {
-			return true
+	for _, categoria := range normalizadas {
+		for _, raiz := range p.raices {
+			if strings.HasPrefix(categoria, raiz) {
+				return true
+			}
 		}
 	}
 	return false
+}
+
+func prefijosCategoria(lista string) []string {
+	prefijos := make([]string, 0)
+	for _, parte := range strings.Split(lista, ",") {
+		limpia := strings.Trim(strings.TrimSpace(parte), "/")
+		if limpia != "" {
+			prefijos = append(prefijos, "/"+strings.ToLower(limpia)+"/")
+		}
+	}
+	return prefijos
 }
 
 func (p *Proveedor) construirDireccion(termino string, desde, hasta int) string {

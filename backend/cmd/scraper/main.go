@@ -102,9 +102,11 @@ func construirServicio(ctx context.Context, cfg *config.Config, pool *pgxpool.Po
 			pausa = time.Duration(tienda.PausaMs) * time.Millisecond
 		}
 		cliente := scraping.NuevoClienteHTTP(cfg.Scraping.Agente, pausa)
-		switch tienda.Codigo {
-		case "exito", "jumbo":
-			proveedores = append(proveedores, vtex.Nuevo(tienda.Codigo, tienda.URLBase, tienda.CategoriaRaiz, cliente))
+		switch tienda.Plataforma {
+		case "vtex":
+			proveedores = append(proveedores, vtex.Nuevo(tienda.Codigo, tienda.URLBase, tienda.CategoriaRaiz, tienda.Excluidas, cliente))
+		default:
+			registro.Warn("tienda sin plataforma compatible, se omite", "tienda", tienda.Codigo, "plataforma", tienda.Plataforma)
 		}
 	}
 

@@ -53,7 +53,7 @@ func (s *ServicioAdmin) Tiendas(ctx context.Context) ([]modelos.TiendaAdmin, err
 }
 
 func (s *ServicioAdmin) ActualizarTienda(ctx context.Context, codigo string, cambios modelos.CambiosTienda) (modelos.TiendaAdmin, error) {
-	if cambios.Activa == nil && cambios.PausaMs == nil && cambios.LimiteBusqueda == nil && cambios.CategoriaRaiz == nil {
+	if cambios.Activa == nil && cambios.PausaMs == nil && cambios.LimiteBusqueda == nil && cambios.CategoriaRaiz == nil && cambios.Excluidas == nil {
 		return modelos.TiendaAdmin{}, fmt.Errorf("%w: no se envió ningún cambio", ErrParametroInvalido)
 	}
 	if cambios.PausaMs != nil && (*cambios.PausaMs < 0 || *cambios.PausaMs > pausaMaximaMs) {
@@ -68,6 +68,13 @@ func (s *ServicioAdmin) ActualizarTienda(ctx context.Context, codigo string, cam
 			return modelos.TiendaAdmin{}, fmt.Errorf("%w: categoria_raiz es demasiado larga", ErrParametroInvalido)
 		}
 		cambios.CategoriaRaiz = &limpia
+	}
+	if cambios.Excluidas != nil {
+		limpia := strings.TrimSpace(*cambios.Excluidas)
+		if utf8.RuneCountInString(limpia) > 255 {
+			return modelos.TiendaAdmin{}, fmt.Errorf("%w: categorias_excluidas es demasiado larga", ErrParametroInvalido)
+		}
+		cambios.Excluidas = &limpia
 	}
 
 	tienda, err := s.almacen.ActualizarTienda(ctx, strings.ToLower(strings.TrimSpace(codigo)), cambios)
