@@ -22,6 +22,7 @@ func (c *ControladorCatalogo) Buscar(ctx *gin.Context) {
 	productos, paginacion, err := c.servicio.Buscar(ctx.Request.Context(), servicios.ParametrosBusqueda{
 		Consulta: ctx.Query("q"),
 		Tienda:   ctx.Query("tienda"),
+		Unidad:   ctx.Query("unidad"),
 		Orden:    ctx.Query("orden"),
 		Pagina:   enteroDeConsulta(ctx, "pagina"),
 		Tamano:   enteroDeConsulta(ctx, "tamano"),

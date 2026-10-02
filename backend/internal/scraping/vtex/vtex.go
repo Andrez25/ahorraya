@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/Andrez25/ahorraya/internal/medidas"
 	"github.com/Andrez25/ahorraya/internal/scraping"
 )
 
@@ -168,6 +169,10 @@ func (p productoVTEX) convertir(urlBase string) []scraping.ProductoExtraido {
 		}
 		if len(item.Images) > 0 {
 			extraido.ImagenURL = item.Images[0].ImageURL
+		}
+		if medida, encontrada := medidas.Extraer(nombre); encontrada {
+			extraido.Cantidad = medida.Cantidad
+			extraido.Unidad = medida.Unidad
 		}
 
 		extraidos = append(extraidos, extraido)

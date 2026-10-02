@@ -20,7 +20,7 @@ const sqlUltimoPrecio = `
 
 const sqlComparar = `
 WITH ultimos AS (
-    SELECT p.id, p.ean, p.nombre, p.url, p.imagen_url,
+    SELECT p.id, p.ean, p.nombre, p.url, p.imagen_url, p.cantidad, p.unidad_medida,
            t.codigo AS tienda_codigo, t.nombre AS tienda_nombre,
            pr.precio, pr.precio_lista, pr.disponible, pr.fecha_captura
     FROM productos p
@@ -45,7 +45,10 @@ SELECT ean,
            'precio_lista', precio_lista,
            'disponible', disponible,
            'url', url,
-           'fecha', fecha_captura
+           'fecha', fecha_captura,
+           'cantidad', cantidad,
+           'unidad_medida', unidad_medida,
+           'precio_por_unidad', CASE WHEN cantidad > 0 THEN ROUND(precio / cantidad)::bigint END
        ) ORDER BY precio),
        COUNT(*) OVER ()
 FROM ultimos
@@ -55,9 +58,10 @@ ORDER BY MAX(precio) - MIN(precio) DESC, ean
 LIMIT $3 OFFSET $4`
 
 var ordenesBusqueda = map[string]string{
-	"precio_asc":  "pr.precio ASC, p.id",
-	"precio_desc": "pr.precio DESC, p.id",
-	"nombre":      "p.nombre ASC, p.id",
+	"precio_asc":    "pr.precio ASC, p.id",
+	"precio_desc":   "pr.precio DESC, p.id",
+	"nombre":        "p.nombre ASC, p.id",
+	"precio_unidad": "(pr.precio / NULLIF(p.cantidad, 0)) ASC NULLS LAST, p.id",
 }
 
 type RepositorioCatalogo struct {
@@ -77,6 +81,8 @@ func (r *RepositorioCatalogo) BuscarProductos(ctx context.Context, filtro modelo
 	consulta := `
 SELECT p.id, p.nombre, p.marca, p.ean, p.url, p.imagen_url, t.codigo, t.nombre,
        pr.precio, pr.precio_lista, pr.disponible, pr.fecha_captura,
+       p.cantidad, p.unidad_medida,
+       CASE WHEN p.cantidad > 0 THEN ROUND(pr.precio / p.cantidad)::bigint END,
        COUNT(*) OVER ()
 FROM productos p
 JOIN tiendas t ON t.id = p.tienda_id` + sqlUltimoPrecio + `
@@ -84,10 +90,11 @@ WHERE p.activo
   AND t.activa
   AND unaccent(p.nombre) ILIKE ALL ($1::text[])
   AND ($2::text = '' OR t.codigo = $2::text)
+  AND ($5::text = '' OR p.unidad_medida = $5::text)
 ORDER BY ` + orden + `
 LIMIT $3 OFFSET $4`
 
-	filas, err := r.pool.Query(ctx, consulta, filtro.Patrones, filtro.Tienda, filtro.Limite, filtro.Desplazamiento)
+	filas, err := r.pool.Query(ctx, consulta, filtro.Patrones, filtro.Tienda, filtro.Limite, filtro.Desplazamiento, filtro.Unidad)
 	if err != nil {
 		return nil, 0, fmt.Errorf("buscar productos: %w", err)
 	}
@@ -101,7 +108,8 @@ LIMIT $3 OFFSET $4`
 		if err := filas.Scan(
 			&producto.ID, &producto.Nombre, &producto.Marca, &producto.EAN, &producto.URL, &producto.ImagenURL,
 			&producto.TiendaCodigo, &producto.TiendaNombre,
-			&producto.Precio, &producto.PrecioLista, &producto.Disponible, &fecha, &total,
+			&producto.Precio, &producto.PrecioLista, &producto.Disponible, &fecha,
+			&producto.Cantidad, &producto.UnidadMedida, &producto.PrecioPorUnidad, &total,
 		); err != nil {
 			return nil, 0, fmt.Errorf("leer producto: %w", err)
 		}

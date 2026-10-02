@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "AhorraYa API",
-    "description": "API de AhorraYa: comparador de precios de supermercados en Colombia (Éxito y Jumbo).\n\n**Cómo usarla:**\n1. Ejecuta *2. Autenticación → Iniciar sesión*. Los tokens se guardan solos.\n2. Ya puedes usar las rutas privadas: el token se envía automáticamente.\n3. El token de acceso dura 15 minutos; si vence, usa *Renovar sesión*.\n\nStack: Go 1.27 + Gin, PostgreSQL 16, Docker. Autor: Sergio Andrez Rueda Soto (SENA ADSO).",
+    "description": "API de AhorraYa: comparador de precios de supermercados en Colombia (Jumbo, D1 y Olímpica).\n\n**Cómo usarla:**\n1. Ejecuta *2. Autenticación → Iniciar sesión*. Los tokens se guardan solos.\n2. Ya puedes usar las rutas privadas: el token se envía automáticamente.\n3. El token de acceso dura 15 minutos; si vence, usa *Renovar sesión*.\n\nStack: Go 1.27 + Gin, PostgreSQL 16, Docker. Autor: Sergio Andrez Rueda Soto (SENA ADSO).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -113,7 +113,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/productos?q=arroz&orden=precio_asc&tienda=&pagina=1&tamano=20",
+              "raw": "{{base_url}}/productos?q=arroz&orden=precio_unidad&unidad=kg&tienda=&pagina=1&tamano=20",
               "host": [
                 "{{base_url}}"
               ],
@@ -128,13 +128,18 @@
                 },
                 {
                   "key": "orden",
-                  "value": "precio_asc",
-                  "description": "precio_asc, precio_desc o nombre"
+                  "value": "precio_unidad",
+                  "description": "precio_asc, precio_desc, precio_unidad (precio por kilo, litro o unidad) o nombre"
+                },
+                {
+                  "key": "unidad",
+                  "value": "kg",
+                  "description": "Opcional: kg, l o und. Útil junto con orden=precio_unidad"
                 },
                 {
                   "key": "tienda",
                   "value": "",
-                  "description": "Opcional: exito o jumbo"
+                  "description": "Opcional: codigo de la tienda (jumbo, d1, olimpica)"
                 },
                 {
                   "key": "pagina",
@@ -148,7 +153,7 @@
                 }
               ]
             },
-            "description": "Busca productos en todas las tiendas. Ignora tildes, mayúsculas y el orden de las palabras.",
+            "description": "Busca productos en todas las tiendas activas. Ignora tildes, mayúsculas y el orden de las palabras. Cada producto incluye su cantidad, unidad de medida y precio por kilo, litro o unidad cuando se puede leer del nombre, para comparar marcas distintas de forma justa.",
             "auth": {
               "type": "noauth"
             }

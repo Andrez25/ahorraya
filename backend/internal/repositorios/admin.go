@@ -345,6 +345,34 @@ UPDATE usuarios SET intentos_fallidos = 0, bloqueado_hasta = NULL, actualizado_e
 RETURNING id, nombre, correo, rol, creado_en, ultimo_acceso, bloqueado_hasta`, usuarioID))
 }
 
+type ProductoNombre struct {
+	ID     int64
+	Nombre string
+}
+
+func (r *RepositorioAdmin) NombresProductos(ctx context.Context) ([]ProductoNombre, error) {
+	filas, err := r.pool.Query(ctx, `SELECT id, nombre FROM productos ORDER BY id`)
+	if err != nil {
+		return nil, fmt.Errorf("consultar productos: %w", err)
+	}
+	return pgx.CollectRows(filas, pgx.RowToStructByPos[ProductoNombre])
+}
+
+func (r *RepositorioAdmin) GuardarMedidas(ctx context.Context, ids []int64, cantidades []float64, unidades []string) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	_, err := r.pool.Exec(ctx, `
+UPDATE productos p
+SET cantidad = v.cantidad, unidad_medida = v.unidad
+FROM (SELECT UNNEST($1::bigint[]) AS id, UNNEST($2::float8[]) AS cantidad, UNNEST($3::text[]) AS unidad) v
+WHERE p.id = v.id`, ids, cantidades, unidades)
+	if err != nil {
+		return fmt.Errorf("guardar medidas: %w", err)
+	}
+	return nil
+}
+
 func escanearTiendaAdmin(fila pgx.Row) (modelos.TiendaAdmin, error) {
 	var (
 		tienda       modelos.TiendaAdmin

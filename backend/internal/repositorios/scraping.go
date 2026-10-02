@@ -14,8 +14,8 @@ import (
 
 const sqlGuardarProducto = `
 WITH producto AS (
-    INSERT INTO productos (tienda_id, sku_externo, ean, nombre, marca, categoria, url, imagen_url)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    INSERT INTO productos (tienda_id, sku_externo, ean, nombre, marca, categoria, url, imagen_url, cantidad, unidad_medida)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $13, $14)
     ON CONFLICT (tienda_id, sku_externo) DO UPDATE SET
         ean            = COALESCE(EXCLUDED.ean, productos.ean),
         nombre         = EXCLUDED.nombre,
@@ -23,6 +23,8 @@ WITH producto AS (
         categoria      = EXCLUDED.categoria,
         url            = EXCLUDED.url,
         imagen_url     = EXCLUDED.imagen_url,
+        cantidad       = EXCLUDED.cantidad,
+        unidad_medida  = EXCLUDED.unidad_medida,
         activo         = TRUE,
         actualizado_en = NOW()
     RETURNING id
@@ -114,6 +116,8 @@ func (r *RepositorioScraping) GuardarLote(ctx context.Context, tiendaID int16, f
 			enteroNulo(p.PrecioLista),
 			p.Disponible,
 			fechaCaptura,
+			decimalNulo(p.Cantidad),
+			textoNulo(p.Unidad),
 		)
 	}
 
@@ -172,6 +176,13 @@ func textoNulo(texto string) *string {
 		return nil
 	}
 	return &texto
+}
+
+func decimalNulo(valor float64) *float64 {
+	if valor <= 0 {
+		return nil
+	}
+	return &valor
 }
 
 func enteroNulo(valor int64) *int64 {

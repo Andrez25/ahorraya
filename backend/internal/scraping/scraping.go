@@ -13,6 +13,8 @@ type ProductoExtraido struct {
 	Precio      int64
 	PrecioLista int64
 	Disponible  bool
+	Cantidad    float64
+	Unidad      string
 }
 
 type Proveedor interface {

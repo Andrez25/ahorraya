@@ -30,7 +30,8 @@ const (
 )
 
 var (
-	ordenesValidos     = map[string]bool{"": true, "precio_asc": true, "precio_desc": true, "nombre": true}
+	ordenesValidos     = map[string]bool{"": true, "precio_asc": true, "precio_desc": true, "nombre": true, "precio_unidad": true}
+	unidadesValidas    = map[string]bool{"": true, "kg": true, "l": true, "und": true}
 	reemplazoTildes    = strings.NewReplacer("á", "a", "é", "e", "í", "i", "ó", "o", "ú", "u", "ü", "u", "ñ", "n")
 	reemplazoComodines = strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`)
 )
@@ -46,6 +47,7 @@ type AlmacenCatalogo interface {
 type ParametrosBusqueda struct {
 	Consulta string
 	Tienda   string
+	Unidad   string
 	Orden    string
 	Pagina   int
 	Tamano   int
@@ -72,7 +74,11 @@ func (s *ServicioCatalogo) Buscar(ctx context.Context, parametros ParametrosBusq
 		return nil, modelos.Paginacion{}, err
 	}
 	if !ordenesValidos[parametros.Orden] {
-		return nil, modelos.Paginacion{}, fmt.Errorf("%w: orden debe ser precio_asc, precio_desc o nombre", ErrParametroInvalido)
+		return nil, modelos.Paginacion{}, fmt.Errorf("%w: orden debe ser precio_asc, precio_desc, precio_unidad o nombre", ErrParametroInvalido)
+	}
+	unidad := strings.ToLower(strings.TrimSpace(parametros.Unidad))
+	if !unidadesValidas[unidad] {
+		return nil, modelos.Paginacion{}, fmt.Errorf("%w: unidad debe ser kg, l o und", ErrParametroInvalido)
 	}
 	tienda := strings.ToLower(strings.TrimSpace(parametros.Tienda))
 	if len(tienda) > longitudMaximaTienda {
@@ -83,6 +89,7 @@ func (s *ServicioCatalogo) Buscar(ctx context.Context, parametros ParametrosBusq
 	productos, total, err := s.almacen.BuscarProductos(ctx, modelos.FiltroBusqueda{
 		Patrones:       patrones,
 		Tienda:         tienda,
+		Unidad:         unidad,
 		Orden:          parametros.Orden,
 		Limite:         tamano,
 		Desplazamiento: (pagina - 1) * tamano,

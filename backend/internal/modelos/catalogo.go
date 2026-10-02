@@ -15,6 +15,10 @@ type ProductoPrecio struct {
 	PrecioLista  *int64  `json:"precio_lista"`
 	Disponible   bool    `json:"disponible"`
 	Fecha        string  `json:"fecha"`
+
+	Cantidad        *float64 `json:"cantidad"`
+	UnidadMedida    *string  `json:"unidad_medida"`
+	PrecioPorUnidad *int64   `json:"precio_por_unidad"`
 }
 
 type Oferta struct {
@@ -27,6 +31,10 @@ type Oferta struct {
 	Disponible   bool   `json:"disponible"`
 	URL          string `json:"url"`
 	Fecha        string `json:"fecha"`
+
+	Cantidad        *float64 `json:"cantidad"`
+	UnidadMedida    *string  `json:"unidad_medida"`
+	PrecioPorUnidad *int64   `json:"precio_por_unidad"`
 }
 
 type GrupoComparacion struct {
@@ -65,6 +73,7 @@ type Paginacion struct {
 type FiltroBusqueda struct {
 	Patrones       []string
 	Tienda         string
+	Unidad         string
 	Orden          string
 	Limite         int
 	Desplazamiento int
