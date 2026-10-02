@@ -18,6 +18,18 @@ type Config struct {
 	OrigenesCORS    []string
 	TiempoLectura   time.Duration
 	TiempoEscritura time.Duration
+	Scraping        ConfigScraping
+}
+
+type ConfigScraping struct {
+	Horario          string
+	Zona             string
+	Agente           string
+	Pausa            time.Duration
+	TiempoMaximo     time.Duration
+	LimitePorTermino int
+	TamanoLote       int
+	UmbralCorte      int
 }
 
 func Cargar() (*Config, error) {
@@ -31,6 +43,16 @@ func Cargar() (*Config, error) {
 		OrigenesCORS:    obtenerLista("ORIGENES_CORS", "http://localhost:5173"),
 		TiempoLectura:   obtenerDuracion("SERVIDOR_TIEMPO_LECTURA", 10*time.Second),
 		TiempoEscritura: obtenerDuracion("SERVIDOR_TIEMPO_ESCRITURA", 15*time.Second),
+		Scraping: ConfigScraping{
+			Horario:          obtener("SCRAPING_HORARIO", "0 9 * * *"),
+			Zona:             obtener("SCRAPING_ZONA", "America/Bogota"),
+			Agente:           obtener("SCRAPING_AGENTE", "AhorraYaBot/1.0 (+https://github.com/Andrez25/ahorraya)"),
+			Pausa:            obtenerDuracion("SCRAPING_PAUSA", 1500*time.Millisecond),
+			TiempoMaximo:     obtenerDuracion("SCRAPING_TIEMPO_MAXIMO", 2*time.Hour),
+			LimitePorTermino: obtenerEntero("SCRAPING_LIMITE_POR_TERMINO", 100),
+			TamanoLote:       obtenerEntero("SCRAPING_TAMANO_LOTE", 200),
+			UmbralCorte:      obtenerEntero("SCRAPING_UMBRAL_CORTE", 3),
+		},
 	}
 
 	if cfg.URLBaseDatos == "" {
