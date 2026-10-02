@@ -29,5 +29,17 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  scraper:
+    build: .
+    container_name: ahorraya_scraper
+    entrypoint: ["/app/scraper", "-modo=programado"]
+    env_file: .env
+    environment:
+      URL_BASE_DATOS: postgres://ahorraya:ahorraya_local@postgres:5432/ahorraya?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   datos_postgres:
