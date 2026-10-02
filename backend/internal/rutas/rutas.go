@@ -3,6 +3,7 @@ package rutas
 import (
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/Andrez25/ahorraya/internal/controladores"
 	"github.com/Andrez25/ahorraya/internal/middleware"
@@ -12,7 +13,9 @@ import (
 type Dependencias struct {
 	Registro     *slog.Logger
 	EsProduccion bool
+	OrigenesCORS []string
 	Salud        *controladores.ControladorSalud
+	Catalogo     *controladores.ControladorCatalogo
 }
 
 func Configurar(dep Dependencias) *gin.Engine {
@@ -28,6 +31,8 @@ func Configurar(dep Dependencias) *gin.Engine {
 		middleware.IDPeticion(),
 		middleware.RegistroPeticiones(dep.Registro),
 		middleware.CabecerasSeguridad(dep.EsProduccion),
+		middleware.CORS(dep.OrigenesCORS),
+		middleware.TiempoLimite(5*time.Second),
 	)
 
 	enrutador.NoRoute(func(c *gin.Context) {
@@ -36,6 +41,10 @@ func Configurar(dep Dependencias) *gin.Engine {
 
 	v1 := enrutador.Group("/api/v1")
 	v1.GET("/salud", dep.Salud.Verificar)
+	v1.GET("/tiendas", dep.Catalogo.Tiendas)
+	v1.GET("/productos", dep.Catalogo.Buscar)
+	v1.GET("/productos/:id/historial", dep.Catalogo.Historial)
+	v1.GET("/comparar", dep.Catalogo.Comparar)
 
 	return enrutador
 }

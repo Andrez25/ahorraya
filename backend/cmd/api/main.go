@@ -14,7 +14,9 @@ import (
 	"github.com/Andrez25/ahorraya/internal/bitacora"
 	"github.com/Andrez25/ahorraya/internal/config"
 	"github.com/Andrez25/ahorraya/internal/controladores"
+	"github.com/Andrez25/ahorraya/internal/repositorios"
 	"github.com/Andrez25/ahorraya/internal/rutas"
+	"github.com/Andrez25/ahorraya/internal/servicios"
 )
 
 func main() {
@@ -42,10 +44,14 @@ func ejecutar() error {
 	}
 	defer pool.Close()
 
+	servicioCatalogo := servicios.NuevoServicioCatalogo(repositorios.NuevoRepositorioCatalogo(pool))
+
 	enrutador := rutas.Configurar(rutas.Dependencias{
 		Registro:     registro,
 		EsProduccion: cfg.EsProduccion(),
+		OrigenesCORS: cfg.OrigenesCORS,
 		Salud:        controladores.NuevoControladorSalud(pool),
+		Catalogo:     controladores.NuevoControladorCatalogo(servicioCatalogo, registro),
 	})
 
 	servidor := &http.Server{
