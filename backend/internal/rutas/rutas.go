@@ -27,6 +27,8 @@ type Dependencias struct {
 	Listas        *controladores.ControladorListas
 	Recuperacion  *controladores.ControladorRecuperacion
 	Alertas       *controladores.ControladorAlertas
+	Admin         *controladores.ControladorAdmin
+	Roles         middleware.VerificadorRol
 }
 
 func Configurar(dep Dependencias) *gin.Engine {
@@ -99,6 +101,27 @@ func Configurar(dep Dependencias) *gin.Engine {
 	cuenta.GET("/alertas", dep.Alertas.Listar)
 	cuenta.POST("/alertas", dep.Alertas.Guardar)
 	cuenta.DELETE("/alertas/:producto_id", dep.Alertas.Quitar)
+
+	admin := v1.Group("/admin")
+	admin.Use(
+		dep.Limitador.Middleware(),
+		middleware.LimiteCuerpo(tamanoMaximoCuerpo),
+		middleware.RequiereAutenticacion(dep.Tokens),
+		middleware.RequiereAdministrador(dep.Roles),
+	)
+	admin.GET("/estadisticas", dep.Admin.Estadisticas)
+	admin.GET("/tiendas", dep.Admin.Tiendas)
+	admin.PATCH("/tiendas/:codigo", dep.Admin.ActualizarTienda)
+	admin.GET("/ejecuciones", dep.Admin.Ejecuciones)
+	admin.GET("/terminos", dep.Admin.Terminos)
+	admin.POST("/terminos", dep.Admin.CrearTermino)
+	admin.PATCH("/terminos/:termino_id", dep.Admin.CambiarEstadoTermino)
+	admin.DELETE("/terminos/:termino_id", dep.Admin.EliminarTermino)
+	admin.GET("/scraping", dep.Admin.SolicitudesScraping)
+	admin.POST("/scraping", dep.Admin.SolicitarScraping)
+	admin.GET("/usuarios", dep.Admin.Usuarios)
+	admin.PATCH("/usuarios/:usuario_id/rol", dep.Admin.CambiarRol)
+	admin.POST("/usuarios/:usuario_id/desbloquear", dep.Admin.Desbloquear)
 
 	return enrutador
 }

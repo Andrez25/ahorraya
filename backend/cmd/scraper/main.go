@@ -2,11 +2,13 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 	_ "time/tzdata"
@@ -15,6 +17,7 @@ import (
 	"github.com/Andrez25/ahorraya/internal/bitacora"
 	"github.com/Andrez25/ahorraya/internal/config"
 	"github.com/Andrez25/ahorraya/internal/correo"
+	"github.com/Andrez25/ahorraya/internal/modelos"
 	"github.com/Andrez25/ahorraya/internal/repositorios"
 	"github.com/Andrez25/ahorraya/internal/scraping"
 	"github.com/Andrez25/ahorraya/internal/scraping/vtex"
@@ -56,11 +59,6 @@ func ejecutar(modo string) error {
 	}
 	defer pool.Close()
 
-	servicio, err := construirServicio(ctx, cfg, pool, registro, zona)
-	if err != nil {
-		return err
-	}
-
 	enviador, err := correo.NuevoEnviador(correo.ConfigSMTP(cfg.SMTP), registro)
 	if err != nil {
 		return err
@@ -68,6 +66,10 @@ func ejecutar(modo string) error {
 	alertas := servicios.NuevoServicioAlertas(repositorios.NuevoRepositorioAlertas(pool), enviador, registro)
 
 	ciclo := func(ctx context.Context) error {
+		servicio, err := construirServicio(ctx, cfg, pool, registro, zona)
+		if err != nil {
+			return err
+		}
 		errScraping := servicio.EjecutarTodo(ctx)
 		if err := alertas.NotificarBajadas(ctx); err != nil {
 			registro.Error("falló la revisión de alertas de precio", "error", err)
@@ -79,7 +81,7 @@ func ejecutar(modo string) error {
 	case "unico":
 		return ciclo(ctx)
 	case "programado":
-		return programar(ctx, cfg.Scraping.Horario, zona, ciclo, registro)
+		return programar(ctx, cfg.Scraping.Horario, zona, ciclo, repositorios.NuevoRepositorioAdmin(pool), registro)
 	default:
 		return fmt.Errorf("modo inválido %q: use unico o programado", modo)
 	}
@@ -118,19 +120,63 @@ func construirServicio(ctx context.Context, cfg *config.Config, pool *pgxpool.Po
 	return servicios.NuevoServicioScraping(repositorio, registro, opciones, proveedores...), nil
 }
 
-func programar(ctx context.Context, horario string, zona *time.Location, ciclo func(context.Context) error, registro *slog.Logger) error {
+func programar(ctx context.Context, horario string, zona *time.Location, ciclo func(context.Context) error,
+	solicitudes *repositorios.RepositorioAdmin, registro *slog.Logger) error {
+
+	if cerradas, err := solicitudes.CerrarSolicitudesInterrumpidas(ctx); err != nil {
+		return err
+	} else if cerradas > 0 {
+		registro.Warn("se cerraron solicitudes manuales que quedaron interrumpidas", "cantidad", cerradas)
+	}
+
+	var enCurso sync.Mutex
+
 	planificador := cron.New(
 		cron.WithLocation(zona),
 		cron.WithChain(cron.SkipIfStillRunning(cron.DiscardLogger)),
 	)
 
 	_, err := planificador.AddFunc(horario, func() {
+		if !enCurso.TryLock() {
+			registro.Warn("ya hay una actualización de precios en curso, se omite la programada")
+			return
+		}
+		defer enCurso.Unlock()
+
 		if err := ciclo(ctx); err != nil {
 			registro.Error("scraping programado con errores", "error", err)
 		}
 	})
 	if err != nil {
 		return fmt.Errorf("horario inválido %q: %w", horario, err)
+	}
+
+	_, err = planificador.AddFunc("@every 1m", func() {
+		if !enCurso.TryLock() {
+			return
+		}
+		defer enCurso.Unlock()
+
+		id, err := solicitudes.TomarSolicitudPendiente(ctx)
+		if errors.Is(err, modelos.ErrRegistroNoEncontrado) {
+			return
+		}
+		if err != nil {
+			registro.Error("no se pudo revisar las solicitudes manuales", "error", err)
+			return
+		}
+
+		registro.Info("iniciando actualización manual solicitada por un administrador", "solicitud_id", id)
+		errCiclo := ciclo(ctx)
+
+		ctxFinal, cancelar := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+		defer cancelar()
+		if err := solicitudes.FinalizarSolicitudScraping(ctxFinal, id, errCiclo); err != nil {
+			registro.Error("no se pudo cerrar la solicitud manual", "solicitud_id", id, "error", err)
+		}
+	})
+	if err != nil {
+		return err
 	}
 
 	planificador.Start()

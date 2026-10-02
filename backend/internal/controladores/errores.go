@@ -23,6 +23,9 @@ func responderError(ctx *gin.Context, registro *slog.Logger, err error) {
 		ctx.JSON(http.StatusNotFound, gin.H{"error": mensaje})
 	case errors.Is(err, servicios.ErrCorreoRegistrado):
 		ctx.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+	case errors.Is(err, servicios.ErrConflicto):
+		mensaje := strings.TrimPrefix(err.Error(), servicios.ErrConflicto.Error()+": ")
+		ctx.JSON(http.StatusConflict, gin.H{"error": mensaje})
 	case errors.Is(err, servicios.ErrCuentaBloqueada):
 		ctx.JSON(http.StatusTooManyRequests, gin.H{"error": err.Error()})
 	default:

@@ -57,6 +57,7 @@ func ejecutar() error {
 		return err
 	}
 	repositorioUsuarios := repositorios.NuevoRepositorioUsuarios(pool)
+	repositorioAdmin := repositorios.NuevoRepositorioAdmin(pool)
 
 	servicioCatalogo := servicios.NuevoServicioCatalogo(repositorios.NuevoRepositorioCatalogo(pool))
 	servicioAutenticacion, err := servicios.NuevoServicioAutenticacion(
@@ -84,6 +85,8 @@ func ejecutar() error {
 			servicios.NuevoServicioRecuperacion(repositorioUsuarios, enviador, cfg.URLFrontend, registro), registro),
 		Alertas: controladores.NuevoControladorAlertas(
 			servicios.NuevoServicioAlertas(repositorios.NuevoRepositorioAlertas(pool), enviador, registro), registro),
+		Admin: controladores.NuevoControladorAdmin(servicios.NuevoServicioAdmin(repositorioAdmin), registro),
+		Roles: repositorioAdmin,
 	})
 
 	servidor := &http.Server{

@@ -1,9 +1,12 @@
 package middleware
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"strings"
 
+	"github.com/Andrez25/ahorraya/internal/modelos"
 	"github.com/gin-gonic/gin"
 )
 
@@ -50,4 +53,23 @@ func RequiereRol(rol string) gin.HandlerFunc {
 
 func UsuarioID(c *gin.Context) int64 {
 	return c.GetInt64(ClaveUsuarioID)
+}
+
+type VerificadorRol interface {
+	RolDe(ctx context.Context, usuarioID int64) (string, error)
+}
+
+func RequiereAdministrador(verificador VerificadorRol) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		rol, err := verificador.RolDe(c.Request.Context(), UsuarioID(c))
+		if err != nil && !errors.Is(err, modelos.ErrRegistroNoEncontrado) {
+			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "error interno del servidor"})
+			return
+		}
+		if rol != modelos.RolAdministrador {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "esta función es solo para administradores"})
+			return
+		}
+		c.Next()
+	}
 }
