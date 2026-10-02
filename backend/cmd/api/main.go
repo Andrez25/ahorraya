@@ -14,6 +14,7 @@ import (
 	"github.com/Andrez25/ahorraya/internal/bitacora"
 	"github.com/Andrez25/ahorraya/internal/config"
 	"github.com/Andrez25/ahorraya/internal/controladores"
+	"github.com/Andrez25/ahorraya/internal/middleware"
 	"github.com/Andrez25/ahorraya/internal/repositorios"
 	"github.com/Andrez25/ahorraya/internal/rutas"
 	"github.com/Andrez25/ahorraya/internal/servicios"
@@ -50,6 +51,8 @@ func ejecutar() error {
 		Registro:     registro,
 		EsProduccion: cfg.EsProduccion(),
 		OrigenesCORS: cfg.OrigenesCORS,
+		Proxies:      cfg.Proxies,
+		Limitador:    middleware.NuevoLimitadorPeticiones(ctx, cfg.LimitePorMinuto, cfg.LimiteRafaga),
 		Salud:        controladores.NuevoControladorSalud(pool),
 		Catalogo:     controladores.NuevoControladorCatalogo(servicioCatalogo, registro),
 	})

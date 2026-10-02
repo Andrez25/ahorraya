@@ -14,6 +14,8 @@ type Dependencias struct {
 	Registro     *slog.Logger
 	EsProduccion bool
 	OrigenesCORS []string
+	Proxies      []string
+	Limitador    *middleware.LimitadorPeticiones
 	Salud        *controladores.ControladorSalud
 	Catalogo     *controladores.ControladorCatalogo
 }
@@ -24,7 +26,11 @@ func Configurar(dep Dependencias) *gin.Engine {
 	}
 
 	enrutador := gin.New()
-	_ = enrutador.SetTrustedProxies(nil)
+	if len(dep.Proxies) > 0 {
+		_ = enrutador.SetTrustedProxies(dep.Proxies)
+	} else {
+		_ = enrutador.SetTrustedProxies(nil)
+	}
 
 	enrutador.Use(
 		gin.Recovery(),
@@ -41,10 +47,13 @@ func Configurar(dep Dependencias) *gin.Engine {
 
 	v1 := enrutador.Group("/api/v1")
 	v1.GET("/salud", dep.Salud.Verificar)
-	v1.GET("/tiendas", dep.Catalogo.Tiendas)
-	v1.GET("/productos", dep.Catalogo.Buscar)
-	v1.GET("/productos/:id/historial", dep.Catalogo.Historial)
-	v1.GET("/comparar", dep.Catalogo.Comparar)
+
+	publico := v1.Group("")
+	publico.Use(dep.Limitador.Middleware())
+	publico.GET("/tiendas", dep.Catalogo.Tiendas)
+	publico.GET("/productos", dep.Catalogo.Buscar)
+	publico.GET("/productos/:id/historial", dep.Catalogo.Historial)
+	publico.GET("/comparar", dep.Catalogo.Comparar)
 
 	return enrutador
 }

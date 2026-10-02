@@ -16,6 +16,9 @@ type Config struct {
 	URLBaseDatos    string
 	MaxConexiones   int32
 	OrigenesCORS    []string
+	Proxies         []string
+	LimitePorMinuto int
+	LimiteRafaga    int
 	TiempoLectura   time.Duration
 	TiempoEscritura time.Duration
 	Scraping        ConfigScraping
@@ -42,6 +45,9 @@ func Cargar() (*Config, error) {
 		URLBaseDatos:    os.Getenv("URL_BASE_DATOS"),
 		MaxConexiones:   int32(obtenerEntero("BD_MAX_CONEXIONES", 10)),
 		OrigenesCORS:    obtenerLista("ORIGENES_CORS", "http://localhost:5173"),
+		Proxies:         obtenerLista("PROXIES_CONFIABLES", ""),
+		LimitePorMinuto: obtenerEntero("LIMITE_PETICIONES_POR_MINUTO", 60),
+		LimiteRafaga:    obtenerEntero("LIMITE_RAFAGA", 20),
 		TiempoLectura:   obtenerDuracion("SERVIDOR_TIEMPO_LECTURA", 10*time.Second),
 		TiempoEscritura: obtenerDuracion("SERVIDOR_TIEMPO_ESCRITURA", 15*time.Second),
 		Scraping: ConfigScraping{
