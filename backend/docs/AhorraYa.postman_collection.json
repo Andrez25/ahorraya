@@ -1,0 +1,1818 @@
+{
+  "info": {
+    "name": "AhorraYa API",
+    "description": "API de AhorraYa: comparador de precios de supermercados en Colombia (Éxito y Jumbo).\n\n**Cómo usarla:**\n1. Ejecuta *2. Autenticación → Iniciar sesión*. Los tokens se guardan solos.\n2. Ya puedes usar las rutas privadas: el token se envía automáticamente.\n3. El token de acceso dura 15 minutos; si vence, usa *Renovar sesión*.\n\nStack: Go 1.27 + Gin, PostgreSQL 16, Docker. Autor: Sergio Andrez Rueda Soto (SENA ADSO).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token_acceso}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080/api/v1"
+    },
+    {
+      "key": "token_acceso",
+      "value": ""
+    },
+    {
+      "key": "token_renovacion",
+      "value": ""
+    },
+    {
+      "key": "producto_id",
+      "value": "100"
+    },
+    {
+      "key": "lista_id",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Público",
+      "description": "Rutas abiertas, sin iniciar sesión. Tienen límite de peticiones por IP.",
+      "item": [
+        {
+          "name": "Salud de la API",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/salud",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "salud"
+              ]
+            },
+            "description": "Verifica que la API y la base de datos están funcionando. La usa el hosting para saber si la aplicación está viva.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tiendas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/tiendas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tiendas"
+              ]
+            },
+            "description": "Tiendas activas, cuántos productos tiene cada una y cuándo se actualizaron.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buscar productos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/productos?q=arroz&orden=precio_asc&tienda=&pagina=1&tamano=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "productos"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "arroz",
+                  "description": "Texto a buscar (2 a 100 caracteres)"
+                },
+                {
+                  "key": "orden",
+                  "value": "precio_asc",
+                  "description": "precio_asc, precio_desc o nombre"
+                },
+                {
+                  "key": "tienda",
+                  "value": "",
+                  "description": "Opcional: exito o jumbo"
+                },
+                {
+                  "key": "pagina",
+                  "value": "1",
+                  "description": "Número de página"
+                },
+                {
+                  "key": "tamano",
+                  "value": "20",
+                  "description": "Resultados por página (máximo 50)"
+                }
+              ]
+            },
+            "description": "Busca productos en todas las tiendas. Ignora tildes, mayúsculas y el orden de las palabras.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});",
+                  "if (pm.response.code < 300) {",
+                  "    const cuerpo = pm.response.json();",
+                  "    if (cuerpo.datos[0] && cuerpo.datos[0].id !== undefined) { pm.collectionVariables.set(\"producto_id\", cuerpo.datos[0] && cuerpo.datos[0].id); }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Comparar entre tiendas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/comparar?q=arroz&minimo_tiendas=2&tamano=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "comparar"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "arroz",
+                  "description": "Texto a buscar"
+                },
+                {
+                  "key": "minimo_tiendas",
+                  "value": "2",
+                  "description": "En cuántas tiendas debe estar (1 a 10)"
+                },
+                {
+                  "key": "tamano",
+                  "value": "10",
+                  "description": "Grupos por página"
+                }
+              ]
+            },
+            "description": "Agrupa el mismo producto de varias tiendas por código de barras y muestra dónde está más barato y cuánto se ahorra.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Historial de precios",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/productos/{{producto_id}}/historial?dias=30",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "productos",
+                "{{producto_id}}",
+                "historial"
+              ],
+              "query": [
+                {
+                  "key": "dias",
+                  "value": "30",
+                  "description": "Días hacia atrás (1 a 365)"
+                }
+              ]
+            },
+            "description": "Precio de un producto día a día (se conservan 60 días).",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Autenticación",
+      "description": "Registro, inicio de sesión y recuperación de contraseña. Límite estricto contra fuerza bruta. Al registrarse o iniciar sesión, los tokens se guardan solos en las variables de la colección.",
+      "item": [
+        {
+          "name": "Registrarse",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/registro",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "registro"
+              ]
+            },
+            "description": "Crea una cuenta e inicia sesión. La contraseña debe tener 8 a 128 caracteres, con al menos una letra y un número.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Usuario de Prueba\",\n  \"correo\": \"prueba@correo.com\",\n  \"contrasena\": \"Clave1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "if (pm.response.code < 300) {",
+                  "    const cuerpo = pm.response.json();",
+                  "    if (cuerpo.datos.token_acceso !== undefined) { pm.collectionVariables.set(\"token_acceso\", cuerpo.datos.token_acceso); }",
+                  "    if (cuerpo.datos.token_renovacion !== undefined) { pm.collectionVariables.set(\"token_renovacion\", cuerpo.datos.token_renovacion); }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Iniciar sesión",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/iniciar-sesion",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "iniciar-sesion"
+              ]
+            },
+            "description": "Devuelve un token de acceso (15 minutos) y uno de renovación (7 días). Tras 5 intentos fallidos la cuenta se bloquea 15 minutos.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"andrez@prueba.com\",\n  \"contrasena\": \"Recuperada123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});",
+                  "if (pm.response.code < 300) {",
+                  "    const cuerpo = pm.response.json();",
+                  "    if (cuerpo.datos.token_acceso !== undefined) { pm.collectionVariables.set(\"token_acceso\", cuerpo.datos.token_acceso); }",
+                  "    if (cuerpo.datos.token_renovacion !== undefined) { pm.collectionVariables.set(\"token_renovacion\", cuerpo.datos.token_renovacion); }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Renovar sesión",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/renovar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "renovar"
+              ]
+            },
+            "description": "Entrega tokens nuevos y anula el de renovación usado. Si alguien reutiliza un token ya rotado, se cierran todas las sesiones del usuario.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token_renovacion\": \"{{token_renovacion}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});",
+                  "if (pm.response.code < 300) {",
+                  "    const cuerpo = pm.response.json();",
+                  "    if (cuerpo.datos.token_acceso !== undefined) { pm.collectionVariables.set(\"token_acceso\", cuerpo.datos.token_acceso); }",
+                  "    if (cuerpo.datos.token_renovacion !== undefined) { pm.collectionVariables.set(\"token_renovacion\", cuerpo.datos.token_renovacion); }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cerrar sesión",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/cerrar-sesion",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "cerrar-sesion"
+              ]
+            },
+            "description": "Invalida el token de renovación.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token_renovacion\": \"{{token_renovacion}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recuperar contraseña",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/recuperar-contrasena",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "recuperar-contrasena"
+              ]
+            },
+            "description": "Envía un correo con un enlace válido por 30 minutos. Responde lo mismo exista o no el correo, para no revelar qué cuentas existen. En desarrollo, el correo llega a Mailpit: http://localhost:8025",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"andrez@prueba.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 202\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([202]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Restablecer contraseña",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/restablecer-contrasena",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "restablecer-contrasena"
+              ]
+            },
+            "description": "Cambia la contraseña con el token del enlace del correo. El enlace solo sirve una vez y cierra todas las sesiones.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"PEGA_AQUI_EL_TOKEN_DEL_CORREO\",\n  \"contrasena_nueva\": \"NuevaClave123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Mi cuenta",
+      "description": "Requiere sesión iniciada.",
+      "item": [
+        {
+          "name": "Ver mi perfil",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/usuarios/yo",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "usuarios",
+                "yo"
+              ]
+            },
+            "description": "Datos del usuario de la sesión."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cambiar mi nombre",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/usuarios/yo",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "usuarios",
+                "yo"
+              ]
+            },
+            "description": "Actualiza el nombre (2 a 120 caracteres).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Andrez Rueda\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cambiar contraseña",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/usuarios/yo/contrasena",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "usuarios",
+                "yo",
+                "contrasena"
+              ]
+            },
+            "description": "Cierra las sesiones en otros dispositivos y devuelve tokens nuevos.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contrasena_actual\": \"Recuperada123\",\n  \"contrasena_nueva\": \"OtraClave123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});",
+                  "if (pm.response.code < 300) {",
+                  "    const cuerpo = pm.response.json();",
+                  "    if (cuerpo.datos.token_acceso !== undefined) { pm.collectionVariables.set(\"token_acceso\", cuerpo.datos.token_acceso); }",
+                  "    if (cuerpo.datos.token_renovacion !== undefined) { pm.collectionVariables.set(\"token_renovacion\", cuerpo.datos.token_renovacion); }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Favoritos",
+      "description": "Requiere sesión. Muestra si el producto está más barato en otra tienda.",
+      "item": [
+        {
+          "name": "Ver favoritos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/usuarios/yo/favoritos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "usuarios",
+                "yo",
+                "favoritos"
+              ]
+            },
+            "description": "Favoritos con su precio actual y la mejor oferta en otras tiendas."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agregar favorito",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/usuarios/yo/favoritos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "usuarios",
+                "yo",
+                "favoritos"
+              ]
+            },
+            "description": "Máximo 200 favoritos.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"producto_id\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200 o 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quitar favorito",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/usuarios/yo/favoritos/100",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "usuarios",
+                "yo",
+                "favoritos",
+                "100"
+              ]
+            },
+            "description": "Quita un producto de favoritos."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Listas de mercado",
+      "description": "Requiere sesión. La comparación calcula la tienda más barata para toda la lista y la compra dividida.",
+      "item": [
+        {
+          "name": "Ver mis listas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/usuarios/yo/listas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "usuarios",
+                "yo",
+                "listas"
+              ]
+            },
+            "description": "Listas del usuario con su cantidad de productos."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear lista",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/usuarios/yo/listas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "usuarios",
+                "yo",
+                "listas"
+              ]
+            },
+            "description": "Máximo 20 listas.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Mercado de la quincena\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "if (pm.response.code < 300) {",
+                  "    const cuerpo = pm.response.json();",
+                  "    if (cuerpo.datos.id !== undefined) { pm.collectionVariables.set(\"lista_id\", cuerpo.datos.id); }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detalle de la lista",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/usuarios/yo/listas/{{lista_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "usuarios",
+                "yo",
+                "listas",
+                "{{lista_id}}"
+              ]
+            },
+            "description": "Productos de la lista con precio, cantidad y subtotal."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Renombrar lista",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/usuarios/yo/listas/{{lista_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "usuarios",
+                "yo",
+                "listas",
+                "{{lista_id}}"
+              ]
+            },
+            "description": "Cambia el nombre de la lista.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Mercado del mes\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agregar producto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/usuarios/yo/listas/{{lista_id}}/items",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "usuarios",
+                "yo",
+                "listas",
+                "{{lista_id}}",
+                "items"
+              ]
+            },
+            "description": "Agrega un producto (máximo 100 por lista). Si ya estaba, actualiza la cantidad.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"producto_id\": 100,\n  \"cantidad\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200 o 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cambiar cantidad",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/usuarios/yo/listas/{{lista_id}}/items/100",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "usuarios",
+                "yo",
+                "listas",
+                "{{lista_id}}",
+                "items",
+                "100"
+              ]
+            },
+            "description": "Cantidad entre 1 y 99.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cantidad\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200 o 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Comparar lista entre tiendas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/usuarios/yo/listas/{{lista_id}}/comparar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "usuarios",
+                "yo",
+                "listas",
+                "{{lista_id}}",
+                "comparar"
+              ]
+            },
+            "description": "Total de la lista en cada tienda, productos faltantes, mejor tienda y compra dividida con el ahorro."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quitar producto",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/usuarios/yo/listas/{{lista_id}}/items/100",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "usuarios",
+                "yo",
+                "listas",
+                "{{lista_id}}",
+                "items",
+                "100"
+              ]
+            },
+            "description": "Quita un producto de la lista."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar lista",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/usuarios/yo/listas/{{lista_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "usuarios",
+                "yo",
+                "listas",
+                "{{lista_id}}"
+              ]
+            },
+            "description": "Elimina la lista y sus productos."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Alertas de precio",
+      "description": "Requiere sesión. El scraper revisa las alertas cada día y envía un correo si un precio bajó.",
+      "item": [
+        {
+          "name": "Ver mis alertas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/usuarios/yo/alertas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "usuarios",
+                "yo",
+                "alertas"
+              ]
+            },
+            "description": "Alertas activas con el precio actual y el de referencia."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear alerta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/usuarios/yo/alertas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "usuarios",
+                "yo",
+                "alertas"
+              ]
+            },
+            "description": "precio_objetivo es opcional; si se envía, debe ser menor al precio actual. Máximo 50 alertas.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"producto_id\": 100,\n  \"precio_objetivo\": 20000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200 o 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quitar alerta",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/usuarios/yo/alertas/100",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "usuarios",
+                "yo",
+                "alertas",
+                "100"
+              ]
+            },
+            "description": "Desactiva la alerta de un producto."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Administración",
+      "description": "Solo para administradores. El rol se verifica en la base de datos en cada petición. Para dar el rol: docker compose run --rm --entrypoint /app/administrar api -promover correo@ejemplo.com",
+      "item": [
+        {
+          "name": "Estadísticas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/estadisticas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "estadisticas"
+              ]
+            },
+            "description": "Usuarios, productos, precios, listas, favoritos, alertas y estado de cada tienda."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tiendas (configuración)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/tiendas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "tiendas"
+              ]
+            },
+            "description": "Todas las tiendas con su configuración y su última ejecución del scraper."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar tienda",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/tiendas/exito",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "tiendas",
+                "exito"
+              ]
+            },
+            "description": "Cambia solo los campos enviados: activa, pausa_ms (0 a 60000), limite_busqueda (0 a 2500), categoria_raiz. El scraper aplica los cambios en su siguiente ejecución.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pausa_ms\": 5000,\n  \"limite_busqueda\": 50\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Historial del scraper",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/ejecuciones?tienda=&pagina=1&tamano=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "ejecuciones"
+              ],
+              "query": [
+                {
+                  "key": "tienda",
+                  "value": "",
+                  "description": "Opcional: exito o jumbo"
+                },
+                {
+                  "key": "pagina",
+                  "value": "1",
+                  "description": "Página"
+                },
+                {
+                  "key": "tamano",
+                  "value": "20",
+                  "description": "Por página"
+                }
+              ]
+            },
+            "description": "Cada ejecución del scraper con su resultado."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Términos de búsqueda",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/terminos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "terminos"
+              ]
+            },
+            "description": "Términos que el scraper busca en cada tienda."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agregar término",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/terminos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "terminos"
+              ]
+            },
+            "description": "Se guarda en minúsculas y sin espacios repetidos.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"termino\": \"pañales\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201 o 409\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 409]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Activar o desactivar término",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/terminos/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "terminos",
+                "1"
+              ]
+            },
+            "description": "Cambia el estado de un término por su id.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"activo\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar término",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/terminos/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "terminos",
+                "1"
+              ]
+            },
+            "description": "Borra un término por su id."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 204 o 404\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([204, 404]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Solicitudes de scraping",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/scraping",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "scraping"
+              ]
+            },
+            "description": "Últimas 10 actualizaciones manuales y su estado."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar precios ahora",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/scraping",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "scraping"
+              ]
+            },
+            "description": "Pide una actualización manual. El scraper la inicia en menos de un minuto. Solo puede haber una pendiente a la vez."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 202 o 409\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([202, 409]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Usuarios",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/usuarios?q=&pagina=1&tamano=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "usuarios"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "",
+                  "description": "Texto opcional"
+                },
+                {
+                  "key": "pagina",
+                  "value": "1",
+                  "description": "Página"
+                },
+                {
+                  "key": "tamano",
+                  "value": "20",
+                  "description": "Por página"
+                }
+              ]
+            },
+            "description": "Busca usuarios por nombre o correo."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cambiar rol",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/usuarios/2/rol",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "usuarios",
+                "2",
+                "rol"
+              ]
+            },
+            "description": "usuario o administrador. Un administrador no puede quitarse su propio rol.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rol\": \"usuario\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Desbloquear usuario",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/usuarios/2/desbloquear",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "usuarios",
+                "2",
+                "desbloquear"
+              ]
+            },
+            "description": "Quita el bloqueo por intentos fallidos de inicio de sesión."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
