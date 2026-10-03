@@ -7,6 +7,17 @@
     <meta name="description" content="Compara precios de supermercados en Colombia y mira cuánto pagas por kilo o por litro." />
     <meta name="theme-color" content="#F6F7F4" />
     <title>AhorraYa: dónde está más barato hoy</title>
+    <script>
+      (function () {
+        var guardado = null;
+        try {
+          guardado = localStorage.getItem('tema');
+        } catch (error) {
+          guardado = null;
+        }
+        document.documentElement.dataset.tema = guardado === 'oscuro' ? 'oscuro' : 'claro';
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,15 +1,39 @@
 @import "tailwindcss";
 @import "@fontsource-variable/bricolage-grotesque";
 
-@theme {
+:root {
+  color-scheme: light;
+  --papel: #f6f7f4;
+  --superficie: #ffffff;
+  --tinta: #16213b;
+  --tinta-suave: #5b6478;
+  --borde: #d9dce3;
+  --ahorro: #0e7a50;
+  --alerta: #b42318;
+}
+
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+  --papel: #0d1324;
+  --superficie: #151d33;
+  --tinta: #f1f3f8;
+  --tinta-suave: #a3adc2;
+  --borde: #2a3552;
+  --ahorro: #46e0a0;
+  --alerta: #ff8f85;
+}
+
+@theme inline {
   --font-sans: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
-  --color-papel: #f6f7f4;
-  --color-tinta: #16213b;
-  --color-tinta-suave: #5b6478;
+  --color-papel: var(--papel);
+  --color-superficie: var(--superficie);
+  --color-tinta: var(--tinta);
+  --color-tinta-suave: var(--tinta-suave);
+  --color-borde: var(--borde);
+  --color-ahorro: var(--ahorro);
+  --color-alerta: var(--alerta);
   --color-marcador: #ffe04a;
-  --color-ahorro: #0e7a50;
-  --color-borde: #d9dce3;
-  --color-alerta: #b42318;
+  --color-sobre-marcador: #16213b;
 }
 
 @layer base {

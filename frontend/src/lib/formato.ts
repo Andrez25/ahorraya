@@ -23,3 +23,20 @@ export function textoMedida(cantidad: number, unidad: keyof typeof nombresUnidad
   }
   return `${numero} ${unidad === 'kg' ? 'kg' : 'L'}`
 }
+
+export function tituloProducto(nombre: string): string {
+  if (nombre !== nombre.toUpperCase()) return nombre
+  return nombre
+    .toLowerCase()
+    .replace(/(^|\s)(\p{L})/gu, (_coincidencia, espacio: string, letra: string) => espacio + letra.toUpperCase())
+}
+
+export function fechaCorta(fecha: string): string {
+  const momento = new Date(`${fecha}T00:00:00`)
+  if (Number.isNaN(momento.getTime())) return fecha
+  return new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short' }).format(momento)
+}
+
+export function rutaHistorial(id: number, nombre: string, tienda: string): string {
+  return `/historial/${id}?${new URLSearchParams({ nombre, tienda }).toString()}`
+}

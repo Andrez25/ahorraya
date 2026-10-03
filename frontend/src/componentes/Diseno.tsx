@@ -1,6 +1,9 @@
 import { Link, Outlet } from 'react-router'
+import { useSesion } from '../auth/useSesion'
 
 export default function Diseno() {
+  const { estado } = useSesion()
+
   return (
     <div className="flex min-h-screen flex-col">
       <a
@@ -14,6 +17,19 @@ export default function Diseno() {
         <Link to="/" className="text-2xl font-extrabold tracking-tight">
           AhorraYa
         </Link>
+
+        <nav aria-label="Cuenta" className="font-semibold">
+          {estado === 'autenticado' && (
+            <Link to="/cuenta" className="underline decoration-marcador decoration-4 underline-offset-4">
+              Mi cuenta
+            </Link>
+          )}
+          {estado === 'anonimo' && (
+            <Link to="/ingresar" className="border-2 border-tinta px-4 py-2 hover:bg-tinta hover:text-papel">
+              Ingresar
+            </Link>
+          )}
+        </nav>
       </header>
 
       <main id="contenido" className="mx-auto w-full max-w-4xl flex-1 px-5 pb-16">

@@ -2,6 +2,8 @@ import { useSearchParams } from 'react-router'
 import { useBuscarProductos } from '../api/catalogo'
 import type { Orden, Unidad } from '../api/tipos'
 import FilaProducto from '../componentes/FilaProducto'
+import Paginador from '../componentes/Paginador'
+import PestanasBusqueda from '../componentes/PestanasBusqueda'
 
 const ordenes: { valor: Orden; texto: string }[] = [
   { valor: 'precio_asc', texto: 'Precio más bajo' },
@@ -47,6 +49,7 @@ export default function Resultados() {
   return (
     <section className="pt-6">
       <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Precios de «{q}»</h1>
+      <PestanasBusqueda q={q} />
 
       <div className="mt-6 flex flex-wrap items-end gap-4">
         <div>
@@ -57,7 +60,7 @@ export default function Resultados() {
             id="orden"
             value={orden}
             onChange={(evento) => cambiar({ orden: evento.target.value })}
-            className="border-2 border-tinta bg-white px-3 py-2"
+            className="border-2 border-tinta bg-superficie px-3 py-2"
           >
             {ordenes.map((opcion) => (
               <option key={opcion.valor} value={opcion.valor}>
@@ -76,7 +79,7 @@ export default function Resultados() {
               id="unidad"
               value={unidad}
               onChange={(evento) => cambiar({ unidad: evento.target.value })}
-              className="border-2 border-tinta bg-white px-3 py-2"
+              className="border-2 border-tinta bg-superficie px-3 py-2"
             >
               {unidades.map((opcion) => (
                 <option key={opcion.valor} value={opcion.valor}>
@@ -105,7 +108,7 @@ export default function Resultados() {
       )}
 
       {consulta.isError && (
-        <div className="mt-10 border-l-4 border-alerta bg-white p-4" role="alert">
+        <div className="mt-10 border-l-4 border-alerta bg-superficie p-4" role="alert">
           <p className="font-bold text-alerta">No pudimos traer los precios</p>
           <p className="mt-1">{consulta.error.message}</p>
           <button
@@ -137,28 +140,12 @@ export default function Resultados() {
         </ol>
       )}
 
-      {paginacion && paginacion.total_paginas > 1 && (
-        <nav className="mt-8 flex items-center justify-between" aria-label="Paginación">
-          <button
-            type="button"
-            disabled={pagina <= 1}
-            onClick={() => cambiar({ pagina: String(pagina - 1) })}
-            className="border-2 border-tinta px-4 py-2 font-bold disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Anterior
-          </button>
-          <p className="text-sm text-tinta-suave tabular-nums">
-            Página {paginacion.pagina} de {paginacion.total_paginas}
-          </p>
-          <button
-            type="button"
-            disabled={pagina >= paginacion.total_paginas}
-            onClick={() => cambiar({ pagina: String(pagina + 1) })}
-            className="border-2 border-tinta px-4 py-2 font-bold disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Siguiente
-          </button>
-        </nav>
+      {paginacion && (
+        <Paginador
+          pagina={pagina}
+          totalPaginas={paginacion.total_paginas}
+          alCambiar={(siguiente) => cambiar({ pagina: String(siguiente) })}
+        />
       )}
     </section>
   )

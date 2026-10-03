@@ -12,7 +12,7 @@ export default function Inicio() {
     evento.preventDefault()
     const limpio = texto.trim()
     if (limpio.length < 2) return
-    navegar({ pathname: '/buscar', search: `?${new URLSearchParams({ q: limpio }).toString()}` })
+    void navegar({ pathname: '/buscar', search: `?${new URLSearchParams({ q: limpio }).toString()}` })
   }
 
   return (
@@ -36,7 +36,7 @@ export default function Inicio() {
           placeholder="Arroz, aceite, leche…"
           autoComplete="off"
           maxLength={100}
-          className="min-w-0 flex-1 border-2 border-tinta bg-white px-5 py-4 text-xl placeholder:text-tinta-suave"
+          className="min-w-0 flex-1 border-2 border-tinta bg-superficie px-5 py-4 text-xl placeholder:text-tinta-suave"
         />
         <button
           type="submit"
@@ -52,7 +52,7 @@ export default function Inicio() {
           <span key={palabra}>
             <Link
               to={{ pathname: '/buscar', search: `?${new URLSearchParams({ q: palabra }).toString()}` }}
-              className="font-semibold text-tinta underline decoration-marcador decoration-4 underline-offset-4 hover:bg-marcador"
+              className="font-semibold text-tinta underline decoration-marcador decoration-4 underline-offset-4 hover:bg-marcador hover:text-sobre-marcador"
             >
               {palabra}
             </Link>
