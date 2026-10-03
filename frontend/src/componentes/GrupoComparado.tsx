@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import type { GrupoComparado as Grupo } from '../api/tipos'
 import { pesos, rutaHistorial, textoMedida, tituloProducto } from '../lib/formato'
+import AccionesProducto from './AccionesProducto'
 
 interface Props {
   grupo: Grupo
@@ -39,6 +40,7 @@ export default function GrupoComparado({ grupo }: Props) {
                   Ver historial
                 </Link>
               </p>
+              <AccionesProducto productoId={oferta.producto_id} precio={oferta.precio} />
             </div>
 
             <span
@@ -47,7 +49,7 @@ export default function GrupoComparado({ grupo }: Props) {
             />
 
             <p
-              className={`shrink-0 text-2xl font-extrabold tabular-nums ${indice === 0 && grupo.ahorro > 0 ? 'bg-marcador px-3 py-1 text-sobre-marcador' : ''}`}
+              className={`shrink-0 text-2xl font-extrabold tabular-nums ${indice === 0 && grupo.ahorro > 0 ? 'bg-marcador px-3 py-1' : ''}`}
             >
               {pesos(oferta.precio)}
             </p>

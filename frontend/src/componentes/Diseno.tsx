@@ -1,5 +1,11 @@
-import { Link, Outlet } from 'react-router'
+import { Link, NavLink, Outlet } from 'react-router'
 import { useSesion } from '../auth/useSesion'
+
+function enlace({ isActive }: { isActive: boolean }): string {
+  return isActive
+    ? 'underline decoration-marcador decoration-4 underline-offset-8'
+    : 'text-tinta-suave hover:text-tinta'
+}
 
 export default function Diseno() {
   const { estado } = useSesion()
@@ -18,11 +24,22 @@ export default function Diseno() {
           AhorraYa
         </Link>
 
-        <nav aria-label="Cuenta" className="font-semibold">
+        <nav aria-label="Cuenta" className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2 font-semibold">
           {estado === 'autenticado' && (
-            <Link to="/cuenta" className="underline decoration-marcador decoration-4 underline-offset-4">
-              Mi cuenta
-            </Link>
+            <>
+              <NavLink to="/favoritos" className={enlace}>
+                Favoritos
+              </NavLink>
+              <NavLink to="/listas" className={enlace}>
+                Listas
+              </NavLink>
+              <NavLink to="/alertas" className={enlace}>
+                Alertas
+              </NavLink>
+              <NavLink to="/cuenta" className={enlace}>
+                Mi cuenta
+              </NavLink>
+            </>
           )}
           {estado === 'anonimo' && (
             <Link to="/ingresar" className="border-2 border-tinta px-4 py-2 hover:bg-tinta hover:text-papel">

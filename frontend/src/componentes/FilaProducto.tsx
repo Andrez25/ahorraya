@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import type { Producto } from '../api/tipos'
 import { nombreUnidad, pesos, rutaHistorial, textoMedida, tituloProducto } from '../lib/formato'
+import AccionesProducto from './AccionesProducto'
 
 interface Props {
   producto: Producto
@@ -38,6 +39,7 @@ export default function FilaProducto({ producto, masBarato, destacarPorUnidad }:
             Ver historial
           </Link>
         </p>
+        <AccionesProducto productoId={producto.id} precio={producto.precio} />
       </div>
 
       <span
@@ -45,7 +47,7 @@ export default function FilaProducto({ producto, masBarato, destacarPorUnidad }:
         className="mb-2 hidden min-w-8 flex-1 border-b-2 border-dotted border-tinta-suave/40 sm:block"
       />
 
-      <div className={`ml-auto shrink-0 text-right ${masBarato ? 'bg-marcador px-3 py-2 text-sobre-marcador' : ''}`}>
+      <div className={`ml-auto shrink-0 text-right ${masBarato ? 'bg-marcador px-3 py-2' : ''}`}>
         {masBarato && <p className="text-sm font-bold">Más barato</p>}
         {principalEsUnidad ? (
           <>
@@ -53,7 +55,7 @@ export default function FilaProducto({ producto, masBarato, destacarPorUnidad }:
               {pesos(porUnidad)}
               <span className="ml-1 text-base font-semibold">por {nombreUnidad(unidad)}</span>
             </p>
-            <p className={`text-sm tabular-nums ${masBarato ? 'text-sobre-marcador' : 'text-tinta-suave'}`}>
+            <p className={`text-sm tabular-nums ${masBarato ? 'text-tinta' : 'text-tinta-suave'}`}>
               Cuesta {pesos(producto.precio)}
             </p>
           </>
@@ -61,7 +63,7 @@ export default function FilaProducto({ producto, masBarato, destacarPorUnidad }:
           <>
             <p className="text-2xl font-extrabold tabular-nums">{pesos(producto.precio)}</p>
             {hayPorUnidad && (
-              <p className={`text-sm tabular-nums ${masBarato ? 'text-sobre-marcador' : 'text-tinta-suave'}`}>
+              <p className={`text-sm tabular-nums ${masBarato ? 'text-tinta' : 'text-tinta-suave'}`}>
                 {pesos(porUnidad)} por {nombreUnidad(unidad)}
               </p>
             )}

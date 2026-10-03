@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router'
 import { useCompararProductos } from '../api/catalogo'
 import GrupoComparado from '../componentes/GrupoComparado'
 import Paginador from '../componentes/Paginador'
+import AvisoIngresar from '../componentes/AvisoIngresar'
 import PestanasBusqueda from '../componentes/PestanasBusqueda'
 
 export default function Comparar() {
@@ -24,6 +25,7 @@ export default function Comparar() {
     <section className="pt-6">
       <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Precios de «{q}»</h1>
       <PestanasBusqueda q={q} />
+      <AvisoIngresar />
 
       <p className="mt-5 max-w-2xl text-tinta-suave">
         Aquí aparecen solo productos idénticos, con el mismo código de barras, que se venden en más de una tienda.
@@ -44,7 +46,7 @@ export default function Comparar() {
       )}
 
       {consulta.isError && (
-        <div className="mt-10 border-l-4 border-alerta bg-superficie p-4" role="alert">
+        <div className="mt-10 border-l-4 border-alerta bg-white p-4" role="alert">
           <p className="font-bold text-alerta">No pudimos comparar los precios</p>
           <p className="mt-1">{consulta.error.message}</p>
           <button

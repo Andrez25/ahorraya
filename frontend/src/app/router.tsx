@@ -10,6 +10,10 @@ import Registro from '../paginas/Registro'
 import Recuperar from '../paginas/Recuperar'
 import Restablecer from '../paginas/Restablecer'
 import Cuenta from '../paginas/Cuenta'
+import Favoritos from '../paginas/Favoritos'
+import Listas from '../paginas/Listas'
+import ListaDetalle from '../paginas/ListaDetalle'
+import Alertas from '../paginas/Alertas'
 import NoEncontrada from '../paginas/NoEncontrada'
 import ErrorInesperado from '../paginas/ErrorInesperado'
 
@@ -28,7 +32,13 @@ export const router = createBrowserRouter([
       { path: 'restablecer-contrasena', element: <Restablecer /> },
       {
         element: <RutaPrivada />,
-        children: [{ path: 'cuenta', element: <Cuenta /> }],
+        children: [
+          { path: 'cuenta', element: <Cuenta /> },
+          { path: 'favoritos', element: <Favoritos /> },
+          { path: 'listas', element: <Listas /> },
+          { path: 'listas/:id', element: <ListaDetalle /> },
+          { path: 'alertas', element: <Alertas /> },
+        ],
       },
       { path: '*', element: <NoEncontrada /> },
     ],

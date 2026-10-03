@@ -3,6 +3,7 @@ import { useBuscarProductos } from '../api/catalogo'
 import type { Orden, Unidad } from '../api/tipos'
 import FilaProducto from '../componentes/FilaProducto'
 import Paginador from '../componentes/Paginador'
+import AvisoIngresar from '../componentes/AvisoIngresar'
 import PestanasBusqueda from '../componentes/PestanasBusqueda'
 
 const ordenes: { valor: Orden; texto: string }[] = [
@@ -50,6 +51,7 @@ export default function Resultados() {
     <section className="pt-6">
       <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Precios de «{q}»</h1>
       <PestanasBusqueda q={q} />
+      <AvisoIngresar />
 
       <div className="mt-6 flex flex-wrap items-end gap-4">
         <div>
@@ -60,7 +62,7 @@ export default function Resultados() {
             id="orden"
             value={orden}
             onChange={(evento) => cambiar({ orden: evento.target.value })}
-            className="border-2 border-tinta bg-superficie px-3 py-2"
+            className="border-2 border-tinta bg-white px-3 py-2"
           >
             {ordenes.map((opcion) => (
               <option key={opcion.valor} value={opcion.valor}>
@@ -79,7 +81,7 @@ export default function Resultados() {
               id="unidad"
               value={unidad}
               onChange={(evento) => cambiar({ unidad: evento.target.value })}
-              className="border-2 border-tinta bg-superficie px-3 py-2"
+              className="border-2 border-tinta bg-white px-3 py-2"
             >
               {unidades.map((opcion) => (
                 <option key={opcion.valor} value={opcion.valor}>
@@ -108,7 +110,7 @@ export default function Resultados() {
       )}
 
       {consulta.isError && (
-        <div className="mt-10 border-l-4 border-alerta bg-superficie p-4" role="alert">
+        <div className="mt-10 border-l-4 border-alerta bg-white p-4" role="alert">
           <p className="font-bold text-alerta">No pudimos traer los precios</p>
           <p className="mt-1">{consulta.error.message}</p>
           <button

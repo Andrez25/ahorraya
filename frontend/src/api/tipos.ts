@@ -100,3 +100,86 @@ export interface RespuestaPerfil {
 export interface RespuestaMensaje {
   mensaje: string
 }
+
+export interface MejorOferta {
+  producto_id: number
+  tienda_codigo: string
+  tienda_nombre: string
+  precio: number
+  ahorro: number
+}
+
+export interface Favorito extends Producto {
+  agregado_en: string
+  mejor_oferta: MejorOferta | null
+}
+
+export interface RespuestaFavoritos {
+  datos: Favorito[]
+  paginacion: Paginacion
+}
+
+export interface Lista {
+  id: number
+  nombre: string
+  cantidad_items: number
+  creado_en: string
+  actualizado_en: string
+}
+
+export interface ItemLista extends Omit<Producto, 'cantidad'> {
+  cantidad: number
+  subtotal: number
+}
+
+export interface DetalleLista {
+  lista: Lista
+  items: ItemLista[]
+}
+
+export interface TotalTienda {
+  codigo: string
+  nombre: string
+  total: number
+  items_encontrados: number
+  faltantes: string[]
+  completa: boolean
+}
+
+export interface CompraItem {
+  producto_id: number
+  nombre: string
+  cantidad: number
+  tienda_codigo: string
+  tienda_nombre: string
+  precio_unitario: number
+  subtotal: number
+}
+
+export interface CompraDividida {
+  total: number
+  ahorro_frente_mejor_tienda: number
+  detalle: CompraItem[]
+  sin_precio: string[]
+}
+
+export interface ComparacionLista {
+  lista_id: number
+  nombre: string
+  total_items: number
+  mejor_tienda: TotalTienda | null
+  ahorro_maximo: number
+  tiendas: TotalTienda[]
+  compra_dividida: CompraDividida
+}
+
+export interface Alerta extends Producto {
+  precio_objetivo: number | null
+  precio_referencia: number
+  ultima_notificacion: string | null
+  creado_en: string
+}
+
+export interface Datos<T> {
+  datos: T
+}
