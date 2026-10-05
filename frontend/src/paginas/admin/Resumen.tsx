@@ -33,19 +33,19 @@ export default function Resumen() {
 
   return (
     <div>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-6 border-y border-dashed border-borde py-6 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {cifras.map(([etiqueta, valor]) => (
-          <div key={etiqueta}>
+          <div key={etiqueta} className="tarjeta p-4">
             <dt className="text-sm text-tinta-suave">{etiqueta}</dt>
-            <dd className="text-3xl font-extrabold tabular-nums">{valor.toLocaleString('es-CO')}</dd>
+            <dd className="text-3xl font-semibold tabular-nums">{valor.toLocaleString('es-CO')}</dd>
           </div>
         ))}
       </dl>
 
-      <h2 className="mt-10 text-2xl font-bold">Tiendas</h2>
-      <ul className="mt-4 border-t border-dashed border-borde">
+      <h2 className="mt-10 text-2xl font-semibold">Tiendas</h2>
+      <ul className="mt-4 lista-tarjetas">
         {e.tiendas.map((tienda) => (
-          <li key={tienda.codigo} className="border-b border-dashed border-borde py-4">
+          <li key={tienda.codigo} className="tarjeta-fila">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="text-lg font-semibold">
                 {tienda.nombre}

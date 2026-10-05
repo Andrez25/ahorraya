@@ -49,7 +49,7 @@ export default function Resultados() {
 
   return (
     <section className="pt-6">
-      <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Precios de «{q}»</h1>
+      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Precios de «{q}»</h1>
       <PestanasBusqueda q={q} />
       <AvisoIngresar />
 
@@ -62,7 +62,7 @@ export default function Resultados() {
             id="orden"
             value={orden}
             onChange={(evento) => cambiar({ orden: evento.target.value })}
-            className="border-2 border-tinta bg-white px-3 py-2"
+            className="campo campo-chico"
           >
             {ordenes.map((opcion) => (
               <option key={opcion.valor} value={opcion.valor}>
@@ -81,7 +81,7 @@ export default function Resultados() {
               id="unidad"
               value={unidad}
               onChange={(evento) => cambiar({ unidad: evento.target.value })}
-              className="border-2 border-tinta bg-white px-3 py-2"
+              className="campo campo-chico"
             >
               {unidades.map((opcion) => (
                 <option key={opcion.valor} value={opcion.valor}>
@@ -110,13 +110,13 @@ export default function Resultados() {
       )}
 
       {consulta.isError && (
-        <div className="mt-10 border-l-4 border-alerta bg-white p-4" role="alert">
-          <p className="font-bold text-alerta">No pudimos traer los precios</p>
+        <div className="mt-10 tarjeta p-4" role="alert">
+          <p className="font-semibold text-alerta">No pudimos traer los precios</p>
           <p className="mt-1">{consulta.error.message}</p>
           <button
             type="button"
             onClick={() => void consulta.refetch()}
-            className="mt-3 bg-tinta px-4 py-2 font-bold text-papel hover:bg-tinta/90"
+            className="mt-3 boton boton-sm"
           >
             Intentar de nuevo
           </button>
@@ -130,7 +130,7 @@ export default function Resultados() {
       )}
 
       {datos.length > 0 && (
-        <ol className={`mt-6 border-t border-dashed border-borde ${consulta.isPlaceholderData ? 'opacity-60' : ''}`}>
+        <ol className={`mt-6 lista-tarjetas ${consulta.isPlaceholderData ? 'opacity-60' : ''}`}>
           {datos.map((producto, indice) => (
             <FilaProducto
               key={producto.id}

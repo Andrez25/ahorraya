@@ -5,8 +5,8 @@ interface Props {
 
 export default function AvisoError({ titulo, mensaje }: Props) {
   return (
-    <div className="border-l-4 border-alerta p-3" role="alert">
-      <p className="font-bold text-alerta">{titulo}</p>
+    <div className="tarjeta p-4" role="alert">
+      <p className="font-semibold text-alerta">{titulo}</p>
       <p className="mt-1">{mensaje}</p>
     </div>
   )

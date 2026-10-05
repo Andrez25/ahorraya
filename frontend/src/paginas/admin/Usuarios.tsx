@@ -29,7 +29,7 @@ function FilaUsuario({ usuario, esYo }: { usuario: UsuarioAdmin; esYo: boolean }
   }
 
   return (
-    <li className="border-b border-dashed border-borde py-4">
+    <li className="tarjeta-fila">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="break-words text-lg font-semibold">
           {usuario.nombre}
@@ -49,14 +49,14 @@ function FilaUsuario({ usuario, esYo }: { usuario: UsuarioAdmin; esYo: boolean }
       <div className="mt-2 flex flex-wrap items-center gap-4">
         {confirmando ? (
           <span className="flex items-center gap-3" role="alert">
-            <span className="text-sm font-bold">
+            <span className="text-sm font-semibold">
               {esAdministrador ? '¿Quitarle el rol de administrador?' : '¿Darle el rol de administrador?'}
             </span>
             <button
               type="button"
               disabled={ocupado}
               onClick={() => void confirmar()}
-              className="bg-tinta px-3 py-1 text-sm font-bold text-papel disabled:opacity-60"
+              className="text-sm boton"
             >
               Sí
             </button>
@@ -70,7 +70,7 @@ function FilaUsuario({ usuario, esYo }: { usuario: UsuarioAdmin; esYo: boolean }
             disabled={ocupado || esYo}
             onClick={() => setConfirmando(true)}
             title={esYo ? 'No puedes cambiar tu propio rol' : undefined}
-            className="border border-tinta px-3 py-1 text-sm font-semibold hover:bg-tinta hover:text-papel disabled:opacity-40"
+            className="boton-chico"
           >
             {esAdministrador ? 'Quitar rol de administrador' : 'Hacer administrador'}
           </button>
@@ -81,7 +81,7 @@ function FilaUsuario({ usuario, esYo }: { usuario: UsuarioAdmin; esYo: boolean }
             type="button"
             disabled={ocupado}
             onClick={() => desbloquear.mutate(usuario.id)}
-            className="border border-tinta px-3 py-1 text-sm font-semibold hover:bg-tinta hover:text-papel disabled:opacity-40"
+            className="boton-chico"
           >
             Desbloquear
           </button>
@@ -125,10 +125,10 @@ export default function Usuarios() {
             value={texto}
             onChange={(evento) => setTexto(evento.target.value)}
             maxLength={100}
-            className="w-full border-2 border-tinta bg-transparent px-4 py-3 text-lg"
+            className="w-full campo"
           />
         </div>
-        <button type="submit" className="bg-tinta px-6 py-3 text-lg font-bold text-papel hover:bg-tinta/90">
+        <button type="submit" className="boton">
           Buscar
         </button>
       </form>
@@ -150,7 +150,7 @@ export default function Usuarios() {
           <p className="mt-8 text-sm text-tinta-suave tabular-nums">
             {consulta.data.paginacion.total.toLocaleString('es-CO')} usuarios
           </p>
-          <ul className={`mt-2 border-t border-dashed border-borde ${consulta.isPlaceholderData ? 'opacity-60' : ''}`}>
+          <ul className={`mt-2 lista-tarjetas ${consulta.isPlaceholderData ? 'opacity-60' : ''}`}>
             {datos.map((usuario) => (
               <FilaUsuario key={usuario.id} usuario={usuario} esYo={usuario.id === yo?.id} />
             ))}

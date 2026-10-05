@@ -21,7 +21,7 @@ export default function Favoritos() {
 
   return (
     <section className="pt-10">
-      <h1 className="text-4xl font-extrabold tracking-tight">Favoritos</h1>
+      <h1 className="text-4xl font-semibold tracking-tight">Favoritos</h1>
       <p className="mt-3 max-w-xl text-tinta-suave">
         Los productos que guardaste. Si alguno cuesta menos en otra tienda, te lo mostramos.
       </p>
@@ -42,14 +42,14 @@ export default function Favoritos() {
         <div className="mt-10 max-w-md">
           <p className="text-lg">Todavía no tienes productos guardados.</p>
           <p className="mt-2 text-tinta-suave">Busca un producto y toca «Guardar» para verlo aquí.</p>
-          <Link to="/" className="mt-4 inline-block bg-tinta px-5 py-3 font-bold text-papel hover:bg-tinta/90">
+          <Link to="/" className="mt-4 boton">
             Buscar productos
           </Link>
         </div>
       )}
 
       {datos.length > 0 && (
-        <ol className={`mt-8 border-t border-dashed border-borde ${consulta.isPlaceholderData ? 'opacity-60' : ''}`}>
+        <ol className={`mt-8 lista-tarjetas ${consulta.isPlaceholderData ? 'opacity-60' : ''}`}>
           {datos.map((favorito) => (
             <FilaFavorito key={favorito.id} favorito={favorito} />
           ))}

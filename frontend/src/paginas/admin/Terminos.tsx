@@ -13,7 +13,7 @@ function FilaTermino({ termino }: { termino: TerminoBusqueda }) {
   const ocupado = cambiar.isPending || eliminar.isPending
 
   return (
-    <li className="border-b border-dashed border-borde py-3">
+    <li className="tarjeta-fila">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className={`text-lg font-semibold ${termino.activo ? '' : 'text-tinta-suave line-through'}`}>{termino.termino}</p>
 
@@ -31,12 +31,12 @@ function FilaTermino({ termino }: { termino: TerminoBusqueda }) {
 
           {confirmando ? (
             <span className="flex items-center gap-3" role="alert">
-              <span className="text-sm font-bold text-alerta">¿Eliminar?</span>
+              <span className="text-sm font-semibold text-alerta">¿Eliminar?</span>
               <button
                 type="button"
                 disabled={ocupado}
                 onClick={() => eliminar.mutate(termino.id)}
-                className="bg-alerta px-3 py-1 text-sm font-bold text-papel disabled:opacity-60"
+                className="text-sm boton-peligro-lleno"
               >
                 Sí
               </button>
@@ -103,7 +103,7 @@ export default function Terminos() {
         <button
           type="submit"
           disabled={crear.isPending}
-          className="bg-tinta px-6 py-3 text-lg font-bold text-papel hover:bg-tinta/90 disabled:opacity-60"
+          className="boton"
         >
           {crear.isPending ? 'Agregando…' : 'Agregar'}
         </button>
@@ -129,7 +129,7 @@ export default function Terminos() {
           <p className="mt-8 text-sm text-tinta-suave tabular-nums">
             {datos.length} términos, {datos.filter((t) => t.activo).length} activos
           </p>
-          <ul className="mt-2 border-t border-dashed border-borde">
+          <ul className="mt-2 lista-tarjetas">
             {datos.map((termino) => (
               <FilaTermino key={termino.id} termino={termino} />
             ))}

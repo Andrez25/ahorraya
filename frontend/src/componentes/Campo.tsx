@@ -27,7 +27,7 @@ export default function Campo({ id, etiqueta, valor, alCambiar, tipo = 'text', a
         maxLength={maxLength}
         aria-invalid={error ? true : undefined}
         aria-describedby={descripciones || undefined}
-        className={`w-full border-2 bg-transparent px-4 py-3 text-lg ${error ? 'border-alerta' : 'border-tinta'}`}
+        className="campo w-full"
       />
       {ayuda && (
         <p id={`${id}-ayuda`} className="mt-1 text-sm text-tinta-suave">

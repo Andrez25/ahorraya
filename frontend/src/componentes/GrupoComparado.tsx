@@ -15,13 +15,13 @@ export default function GrupoComparado({ grupo }: Props) {
   const medida = primera?.unidad_medida && primera.cantidad ? textoMedida(primera.cantidad, primera.unidad_medida) : null
 
   return (
-    <li className="border-b border-dashed border-borde py-6">
-      <h2 className="text-xl font-bold leading-snug">{nombre}</h2>
+    <li className="tarjeta px-6 py-6">
+      <h2 className="text-xl font-semibold leading-snug">{nombre}</h2>
       {medida && <p className="mt-1 text-sm text-tinta-suave">{medida}</p>}
 
       <ul className="mt-4">
         {grupo.ofertas.map((oferta, indice) => (
-          <li key={oferta.producto_id} className="flex items-end gap-3 py-2">
+          <li key={oferta.producto_id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-borde py-3 first:border-t-0 first:pt-0">
             <div className="min-w-0">
               <a
                 href={oferta.url}
@@ -43,13 +43,8 @@ export default function GrupoComparado({ grupo }: Props) {
               <AccionesProducto productoId={oferta.producto_id} precio={oferta.precio} />
             </div>
 
-            <span
-              aria-hidden="true"
-              className="mb-2 min-w-6 flex-1 border-b-2 border-dotted border-tinta-suave/40"
-            />
-
-            <p
-              className={`shrink-0 text-2xl font-extrabold tabular-nums ${indice === 0 && grupo.ahorro > 0 ? 'bg-marcador px-3 py-1' : ''}`}
+                  <p
+              className={`shrink-0 text-2xl font-semibold tabular-nums ${indice === 0 && grupo.ahorro > 0 ? 'rounded-full bg-marcador px-4 py-1 text-sobre-marcador' : ''}`}
             >
               {pesos(oferta.precio)}
             </p>
@@ -58,7 +53,7 @@ export default function GrupoComparado({ grupo }: Props) {
       </ul>
 
       {grupo.ahorro > 0 && masBarata && (
-        <p className="mt-3 font-bold text-ahorro">
+        <p className="mt-3 font-semibold text-ahorro">
           Compra en {masBarata.tienda_nombre} y ahorras {pesos(grupo.ahorro)} ({porcentaje} % menos)
         </p>
       )}

@@ -132,9 +132,9 @@ export default function Cuenta() {
 
   return (
     <section className="max-w-xl pt-10">
-      <h1 className="text-4xl font-extrabold tracking-tight">Mi cuenta</h1>
+      <h1 className="text-4xl font-semibold tracking-tight">Mi cuenta</h1>
 
-      <dl className="mt-6 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 border-y border-dashed border-borde py-4">
+      <dl className="mt-6 tarjeta grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 p-5">
         <dt className="text-tinta-suave">Correo</dt>
         <dd className="break-words font-semibold">{usuario.correo}</dd>
         <dt className="text-tinta-suave">Cuenta desde</dt>
@@ -148,7 +148,7 @@ export default function Cuenta() {
       </dl>
 
       <form onSubmit={guardarNombre} noValidate className="mt-10 flex flex-col gap-5">
-        <h2 className="text-2xl font-bold">Tu nombre</h2>
+        <h2 className="text-2xl font-semibold">Tu nombre</h2>
         <Campo
           id="nombre"
           etiqueta="Nombre"
@@ -167,14 +167,14 @@ export default function Cuenta() {
         <button
           type="submit"
           disabled={guardandoNombre}
-          className="self-start bg-tinta px-6 py-3 font-bold text-papel hover:bg-tinta/90 disabled:opacity-60"
+          className="self-start boton"
         >
           {guardandoNombre ? 'Guardando…' : 'Guardar nombre'}
         </button>
       </form>
 
       <form onSubmit={cambiarContrasena} noValidate className="mt-12 flex flex-col gap-5">
-        <h2 className="text-2xl font-bold">Cambiar contraseña</h2>
+        <h2 className="text-2xl font-semibold">Cambiar contraseña</h2>
         <Campo
           id="actual"
           etiqueta="Contraseña actual"
@@ -214,19 +214,19 @@ export default function Cuenta() {
         <button
           type="submit"
           disabled={guardandoContrasena}
-          className="self-start bg-tinta px-6 py-3 font-bold text-papel hover:bg-tinta/90 disabled:opacity-60"
+          className="self-start boton"
         >
           {guardandoContrasena ? 'Guardando…' : 'Cambiar contraseña'}
         </button>
       </form>
 
-      <div className="mt-14 border-t border-dashed border-borde pt-6">
-        <button type="button" onClick={() => void salir()} className="border-2 border-tinta px-6 py-3 font-bold hover:bg-tinta hover:text-papel">
+      <div className="mt-14 border-t border-borde pt-6">
+        <button type="button" onClick={() => void salir()} className="boton-secundario">
           Cerrar sesión
         </button>
       </div>
-      <section className="mt-14 border-t border-dashed border-borde pt-8">
-        <h2 className="text-2xl font-bold">Eliminar mi cuenta</h2>
+      <section className="mt-14 border-t border-borde pt-8">
+        <h2 className="text-2xl font-semibold">Eliminar mi cuenta</h2>
         <p className="mt-3 max-w-xl text-tinta-suave">
           Borra tu cuenta y todos tus datos: favoritos, listas, alertas y sesiones. No se puede deshacer.
         </p>
@@ -247,7 +247,7 @@ export default function Cuenta() {
               <button
                 type="submit"
                 disabled={borrando}
-                className="bg-alerta px-5 py-3 font-bold text-papel hover:opacity-90 disabled:opacity-60"
+                className="hover:opacity-90 boton-peligro-lleno"
               >
                 {borrando ? 'Eliminando…' : 'Sí, eliminar definitivamente'}
               </button>
@@ -268,7 +268,7 @@ export default function Cuenta() {
           <button
             type="button"
             onClick={() => setConfirmandoBorrado(true)}
-            className="mt-5 border-2 border-alerta px-5 py-3 font-bold text-alerta hover:bg-alerta hover:text-papel"
+            className="mt-5 boton-peligro"
           >
             Eliminar mi cuenta
           </button>

@@ -45,7 +45,7 @@ export default function PanelAlerta({ productoId, precio, alCerrar }: Props) {
   }
 
   return (
-    <form onSubmit={enviar} noValidate className="mt-3 border-2 border-dashed border-borde p-3">
+    <form onSubmit={enviar} noValidate className="mt-3 rounded-[20px] bg-papel p-3">
       <div className="flex flex-wrap items-end gap-3">
         <div>
           <label htmlFor={`objetivo-${productoId}`} className="mb-1 block text-sm font-semibold">
@@ -57,13 +57,13 @@ export default function PanelAlerta({ productoId, precio, alCerrar }: Props) {
             value={objetivo}
             onChange={(evento) => setObjetivo(evento.target.value)}
             placeholder={`Menos de ${pesos(precio)}`}
-            className="w-48 border-2 border-tinta bg-transparent px-2 py-1"
+            className="w-48 campo campo-chico"
           />
         </div>
         <button
           type="submit"
           disabled={guardar.isPending}
-          className="bg-tinta px-4 py-1.5 font-bold text-papel hover:bg-tinta/90 disabled:opacity-60"
+          className="boton boton-sm"
         >
           {guardar.isPending ? 'Guardando…' : 'Crear alerta'}
         </button>

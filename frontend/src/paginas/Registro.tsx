@@ -57,7 +57,7 @@ export default function Registro() {
 
   return (
     <section className="max-w-md pt-10">
-      <h1 className="text-4xl font-extrabold tracking-tight">Crear cuenta</h1>
+      <h1 className="text-4xl font-semibold tracking-tight">Crear cuenta</h1>
       <p className="mt-3 text-tinta-suave">Es gratis y solo toma un minuto.</p>
 
       <form onSubmit={enviar} noValidate className="mt-8 flex flex-col gap-5">
@@ -137,7 +137,7 @@ export default function Registro() {
         <button
           type="submit"
           disabled={enviando}
-          className="bg-tinta px-6 py-3 text-lg font-bold text-papel hover:bg-tinta/90 disabled:opacity-60"
+          className="boton"
         >
           {enviando ? 'Creando cuenta…' : 'Crear cuenta'}
         </button>

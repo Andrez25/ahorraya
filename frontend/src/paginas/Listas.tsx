@@ -37,7 +37,7 @@ export default function Listas() {
 
   return (
     <section className="pt-10">
-      <h1 className="text-4xl font-extrabold tracking-tight">Listas de mercado</h1>
+      <h1 className="text-4xl font-semibold tracking-tight">Listas de mercado</h1>
       <p className="mt-3 max-w-xl text-tinta-suave">
         Arma tu lista y mira en qué tienda te sale más barata toda la compra.
       </p>
@@ -56,7 +56,7 @@ export default function Listas() {
         <button
           type="submit"
           disabled={crear.isPending}
-          className="bg-tinta px-6 py-3 text-lg font-bold text-papel hover:bg-tinta/90 disabled:opacity-60"
+          className="boton"
         >
           {crear.isPending ? 'Creando…' : 'Crear lista'}
         </button>
@@ -82,9 +82,9 @@ export default function Listas() {
       )}
 
       {datos.length > 0 && (
-        <ul className="mt-10 border-t border-dashed border-borde">
+        <ul className="mt-10 lista-tarjetas">
           {datos.map((lista) => (
-            <li key={lista.id} className="flex items-end justify-between gap-4 border-b border-dashed border-borde py-4">
+            <li key={lista.id} className="flex items-end justify-between gap-4 tarjeta-fila">
               <div>
                 <Link to={`/listas/${lista.id}`} className="text-xl font-semibold hover:underline">
                   {lista.nombre}

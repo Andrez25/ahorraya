@@ -8,18 +8,18 @@ const secciones = [
   { ruta: '/admin/usuarios', texto: 'Usuarios', exacta: false },
 ]
 
-const base = 'inline-block py-2 font-semibold underline-offset-8'
+const base = 'inline-flex items-center rounded-full px-4 py-2 font-semibold transition'
 
 function clase({ isActive }: { isActive: boolean }): string {
-  return isActive ? `${base} underline decoration-marcador decoration-4` : `${base} text-tinta-suave hover:text-tinta`
+  return isActive ? `${base} bg-tinta text-papel` : `${base} border border-borde bg-superficie text-tinta-suave hover:text-tinta`
 }
 
 export default function PanelAdmin() {
   return (
     <section className="pt-10">
-      <h1 className="text-4xl font-extrabold tracking-tight">Administración</h1>
+      <h1 className="text-4xl font-semibold tracking-tight">Administración</h1>
 
-      <nav aria-label="Secciones de administración" className="mt-5 flex flex-wrap gap-x-8 border-b border-dashed border-borde">
+      <nav aria-label="Secciones de administración" className="mt-5 flex flex-wrap gap-2">
         {secciones.map((seccion) => (
           <NavLink key={seccion.ruta} to={seccion.ruta} end={seccion.exacta} className={clase}>
             {seccion.texto}

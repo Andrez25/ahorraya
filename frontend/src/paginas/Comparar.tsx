@@ -23,7 +23,7 @@ export default function Comparar() {
 
   return (
     <section className="pt-6">
-      <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Precios de «{q}»</h1>
+      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Precios de «{q}»</h1>
       <PestanasBusqueda q={q} />
       <AvisoIngresar />
 
@@ -46,13 +46,13 @@ export default function Comparar() {
       )}
 
       {consulta.isError && (
-        <div className="mt-10 border-l-4 border-alerta bg-white p-4" role="alert">
-          <p className="font-bold text-alerta">No pudimos comparar los precios</p>
+        <div className="mt-10 tarjeta p-4" role="alert">
+          <p className="font-semibold text-alerta">No pudimos comparar los precios</p>
           <p className="mt-1">{consulta.error.message}</p>
           <button
             type="button"
             onClick={() => void consulta.refetch()}
-            className="mt-3 bg-tinta px-4 py-2 font-bold text-papel hover:bg-tinta/90"
+            className="mt-3 boton boton-sm"
           >
             Intentar de nuevo
           </button>
@@ -67,7 +67,7 @@ export default function Comparar() {
           </p>
           <Link
             to={{ pathname: '/buscar', search: `?${new URLSearchParams({ q, orden: 'precio_unidad' }).toString()}` }}
-            className="mt-4 inline-block bg-tinta px-5 py-3 font-bold text-papel hover:bg-tinta/90"
+            className="mt-4 boton"
           >
             Comparar por kilo o litro
           </Link>

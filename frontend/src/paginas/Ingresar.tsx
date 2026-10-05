@@ -43,7 +43,7 @@ export default function Ingresar() {
 
   return (
     <section className="max-w-md pt-10">
-      <h1 className="text-4xl font-extrabold tracking-tight">Ingresar</h1>
+      <h1 className="text-4xl font-semibold tracking-tight">Ingresar</h1>
       <p className="mt-3 text-tinta-suave">Entra para guardar favoritos, armar listas de mercado y recibir alertas de precio.</p>
 
       <form onSubmit={enviar} noValidate className="mt-8 flex flex-col gap-5">
@@ -72,7 +72,7 @@ export default function Ingresar() {
         <button
           type="submit"
           disabled={enviando}
-          className="bg-tinta px-6 py-3 text-lg font-bold text-papel hover:bg-tinta/90 disabled:opacity-60"
+          className="boton"
         >
           {enviando ? 'Ingresando…' : 'Ingresar'}
         </button>

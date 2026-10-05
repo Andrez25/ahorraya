@@ -13,7 +13,7 @@ function FilaAlerta({ alerta }: { alerta: Alerta }) {
   const nombre = tituloProducto(alerta.nombre)
 
   return (
-    <li className="flex items-end gap-3 border-b border-dashed border-borde py-4">
+    <li className="flex items-center justify-between gap-3 tarjeta-fila">
       <div className="min-w-0">
         <a
           href={alerta.url}
@@ -53,14 +53,10 @@ function FilaAlerta({ alerta }: { alerta: Alerta }) {
         </button>
       </div>
 
-      <span
-        aria-hidden="true"
-        className="mb-2 hidden min-w-8 flex-1 border-b-2 border-dotted border-tinta-suave/40 sm:block"
-      />
-
+      
       <div className="ml-auto shrink-0 text-right">
         <p className="text-sm text-tinta-suave">Precio actual</p>
-        <p className="text-2xl font-extrabold tabular-nums">{pesos(alerta.precio)}</p>
+        <p className="text-2xl font-semibold tabular-nums">{pesos(alerta.precio)}</p>
       </div>
     </li>
   )
@@ -72,7 +68,7 @@ export default function Alertas() {
 
   return (
     <section className="pt-10">
-      <h1 className="text-4xl font-extrabold tracking-tight">Alertas de precio</h1>
+      <h1 className="text-4xl font-semibold tracking-tight">Alertas de precio</h1>
       <p className="mt-3 max-w-xl text-tinta-suave">
         Cada mañana, después de actualizar los precios, te escribimos si alguno de estos productos bajó.
       </p>
@@ -91,14 +87,14 @@ export default function Alertas() {
         <div className="mt-10 max-w-md">
           <p className="text-lg">Todavía no tienes alertas.</p>
           <p className="mt-2 text-tinta-suave">Busca un producto y toca «Avisarme si baja».</p>
-          <Link to="/" className="mt-4 inline-block bg-tinta px-5 py-3 font-bold text-papel hover:bg-tinta/90">
+          <Link to="/" className="mt-4 boton">
             Buscar productos
           </Link>
         </div>
       )}
 
       {datos.length > 0 && (
-        <ol className="mt-8 border-t border-dashed border-borde">
+        <ol className="mt-8 lista-tarjetas">
           {datos.map((alerta) => (
             <FilaAlerta key={alerta.id} alerta={alerta} />
           ))}

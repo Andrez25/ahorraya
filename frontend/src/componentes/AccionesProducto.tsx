@@ -12,7 +12,7 @@ interface Props {
 
 type Panel = 'lista' | 'alerta' | null
 
-const boton = 'border border-tinta px-2 py-1 text-sm font-semibold hover:bg-tinta hover:text-papel'
+const boton = 'boton-chico'
 
 export default function AccionesProducto({ productoId, precio }: Props) {
   const { estado } = useSesion()
@@ -36,7 +36,7 @@ export default function AccionesProducto({ productoId, precio }: Props) {
           aria-pressed={esFavorito}
           disabled={alternar.isPending}
           onClick={() => alternar.mutate({ productoId, esFavorito })}
-          className={`${boton} ${esFavorito ? 'bg-marcador text-tinta' : ''}`}
+          className={`${boton} ${esFavorito ? 'border-transparent bg-marcador text-sobre-marcador' : ''}`}
         >
           {esFavorito ? 'Guardado' : 'Guardar'}
         </button>

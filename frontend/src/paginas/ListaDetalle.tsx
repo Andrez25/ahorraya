@@ -29,7 +29,7 @@ function FilaItem({ listaId, item }: { listaId: number; item: ItemLista }) {
   const ocupado = guardar.isPending || quitar.isPending
 
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-dashed border-borde py-4">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 tarjeta-fila">
       <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
         <a
           href={item.url}
@@ -55,11 +55,11 @@ function FilaItem({ listaId, item }: { listaId: number; item: ItemLista }) {
           disabled={ocupado || item.cantidad <= 1}
           onClick={() => cambiar(item.cantidad - 1)}
           aria-label="Menos"
-          className="h-9 w-9 border-2 border-tinta font-bold hover:bg-tinta hover:text-papel disabled:opacity-40"
+          className="boton-mini"
         >
           −
         </button>
-        <span className="w-8 text-center text-lg font-bold tabular-nums" aria-live="polite">
+        <span className="w-8 text-center text-lg font-semibold tabular-nums" aria-live="polite">
           {item.cantidad}
         </span>
         <button
@@ -67,13 +67,13 @@ function FilaItem({ listaId, item }: { listaId: number; item: ItemLista }) {
           disabled={ocupado || item.cantidad >= 99}
           onClick={() => cambiar(item.cantidad + 1)}
           aria-label="Más"
-          className="h-9 w-9 border-2 border-tinta font-bold hover:bg-tinta hover:text-papel disabled:opacity-40"
+          className="boton-mini"
         >
           +
         </button>
       </div>
 
-      <p className="w-28 text-right text-xl font-extrabold tabular-nums">{pesos(item.subtotal)}</p>
+      <p className="w-28 text-right text-xl font-semibold tabular-nums">{pesos(item.subtotal)}</p>
 
       <button
         type="button"
@@ -160,25 +160,25 @@ export default function ListaDetalle() {
       <Link to="/listas" className="text-sm text-tinta-suave underline underline-offset-2 hover:text-tinta">
         Mis listas
       </Link>
-      <h1 className="mt-3 text-4xl font-extrabold leading-tight tracking-tight">{lista.nombre}</h1>
+      <h1 className="mt-3 text-4xl font-semibold leading-tight tracking-tight">{lista.nombre}</h1>
 
       {items.length === 0 ? (
         <div className="mt-8 max-w-md">
           <p className="text-lg">Esta lista está vacía.</p>
           <p className="mt-2 text-tinta-suave">Busca un producto y usa «Agregar a lista» para sumarlo aquí.</p>
-          <Link to="/" className="mt-4 inline-block bg-tinta px-5 py-3 font-bold text-papel hover:bg-tinta/90">
+          <Link to="/" className="mt-4 boton">
             Buscar productos
           </Link>
         </div>
       ) : (
         <>
-          <ol className="mt-8 border-t border-dashed border-borde">
+          <ol className="mt-8 lista-tarjetas">
             {items.map((item) => (
               <FilaItem key={item.id} listaId={listaId} item={item} />
             ))}
           </ol>
           <p className="mt-4 text-right text-lg">
-            Total según el precio de cada producto: <span className="font-extrabold tabular-nums">{pesos(total)}</span>
+            Total según el precio de cada producto: <span className="font-semibold tabular-nums">{pesos(total)}</span>
           </p>
 
           {comparacion.isPending && (
@@ -198,7 +198,7 @@ export default function ListaDetalle() {
         </>
       )}
 
-      <form onSubmit={guardarNombre} noValidate className="mt-14 flex max-w-xl flex-col gap-3 border-t border-dashed border-borde pt-8 sm:flex-row sm:items-end">
+      <form onSubmit={guardarNombre} noValidate className="mt-14 flex max-w-xl flex-col gap-3 border-t border-borde pt-8 sm:flex-row sm:items-end">
         <div className="flex-1">
           <Campo
             id="nombre-lista"
@@ -212,7 +212,7 @@ export default function ListaDetalle() {
         <button
           type="submit"
           disabled={renombrar.isPending}
-          className="border-2 border-tinta px-5 py-3 font-bold hover:bg-tinta hover:text-papel disabled:opacity-60"
+          className="boton-secundario"
         >
           {renombrar.isPending ? 'Guardando…' : 'Cambiar nombre'}
         </button>
@@ -226,12 +226,12 @@ export default function ListaDetalle() {
       <div className="mt-8">
         {confirmando ? (
           <div className="flex flex-wrap items-center gap-3" role="alert">
-            <p className="font-bold text-alerta">¿Eliminar esta lista y todos sus productos?</p>
+            <p className="font-semibold text-alerta">¿Eliminar esta lista y todos sus productos?</p>
             <button
               type="button"
               onClick={() => void borrar()}
               disabled={eliminar.isPending}
-              className="bg-alerta px-4 py-2 font-bold text-papel disabled:opacity-60"
+              className="boton-peligro-lleno"
             >
               {eliminar.isPending ? 'Eliminando…' : 'Sí, eliminar'}
             </button>

@@ -53,10 +53,10 @@ function FormularioTienda({ tienda }: { tienda: TiendaAdmin }) {
   const id = tienda.codigo
 
   return (
-    <li className="border-b border-dashed border-borde py-6">
+    <li className="tarjeta px-6 py-6">
       <form onSubmit={enviar} noValidate className="flex flex-col gap-4">
         <div>
-          <h2 className="text-2xl font-bold">{tienda.nombre}</h2>
+          <h2 className="text-2xl font-semibold">{tienda.nombre}</h2>
           <p className="text-sm text-tinta-suave">
             {tienda.url_base} · plataforma {tienda.plataforma || 'sin configurar'}
           </p>
@@ -119,7 +119,7 @@ function FormularioTienda({ tienda }: { tienda: TiendaAdmin }) {
         <button
           type="submit"
           disabled={actualizar.isPending}
-          className="self-start bg-tinta px-6 py-3 font-bold text-papel hover:bg-tinta/90 disabled:opacity-60"
+          className="self-start boton"
         >
           {actualizar.isPending ? 'Guardando…' : 'Guardar cambios'}
         </button>
@@ -143,7 +143,7 @@ export default function Tiendas() {
   }
 
   return (
-    <ul className="border-t border-dashed border-borde">
+    <ul className="lista-tarjetas">
       {consulta.data.datos.map((tienda) => (
         <FormularioTienda key={tienda.codigo} tienda={tienda} />
       ))}

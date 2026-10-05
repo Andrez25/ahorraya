@@ -66,7 +66,7 @@ export default function PanelAgregarALista({ productoId, alCerrar }: Props) {
   const ocupado = crear.isPending || guardar.isPending
 
   return (
-    <form onSubmit={enviar} noValidate className="mt-3 border-2 border-dashed border-borde p-3">
+    <form onSubmit={enviar} noValidate className="mt-3 rounded-[20px] bg-papel p-3">
       <div className="flex flex-wrap items-end gap-3">
         <div>
           <label htmlFor={`lista-${productoId}`} className="mb-1 block text-sm font-semibold">
@@ -76,7 +76,7 @@ export default function PanelAgregarALista({ productoId, alCerrar }: Props) {
             id={`lista-${productoId}`}
             value={elegida}
             onChange={(evento) => setSeleccion(evento.target.value)}
-            className="border-2 border-tinta bg-transparent px-2 py-1"
+            className="campo campo-chico"
           >
             {existentes.map((lista) => (
               <option key={lista.id} value={lista.id}>
@@ -97,7 +97,7 @@ export default function PanelAgregarALista({ productoId, alCerrar }: Props) {
               value={nombreNueva}
               onChange={(evento) => setNombreNueva(evento.target.value)}
               maxLength={100}
-              className="border-2 border-tinta bg-transparent px-2 py-1"
+              className="campo campo-chico"
             />
           </div>
         )}
@@ -113,14 +113,14 @@ export default function PanelAgregarALista({ productoId, alCerrar }: Props) {
             max={99}
             value={cantidad}
             onChange={(evento) => setCantidad(evento.target.value)}
-            className="w-20 border-2 border-tinta bg-transparent px-2 py-1"
+            className="w-20 campo campo-chico"
           />
         </div>
 
         <button
           type="submit"
           disabled={ocupado}
-          className="bg-tinta px-4 py-1.5 font-bold text-papel hover:bg-tinta/90 disabled:opacity-60"
+          className="boton boton-sm"
         >
           {ocupado ? 'Agregando…' : 'Agregar'}
         </button>

@@ -1,12 +1,25 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { useAhorrosDestacados } from '../api/destacados'
+import { IconoChevron, IconoFlecha } from '../componentes/Iconos'
+import Marca from '../componentes/Marca'
+import TarjetaAhorro from '../componentes/TarjetaAhorro'
 
 const sugerencias = ['arroz', 'aceite', 'leche', 'huevos', 'café', 'detergente']
+
+const posiciones = [
+  'order-2 mt-0 w-[158px] sm:w-[188px]',
+  'order-1 mt-6 w-[158px] sm:mt-8 sm:w-[188px]',
+  'order-3 mt-11 hidden w-[188px] sm:block',
+]
 
 export default function Inicio() {
   const [texto, setTexto] = useState('')
   const navegar = useNavigate()
+  const { ahorros, cargando } = useAhorrosDestacados()
+  const flotantes = ahorros.slice(0, 3)
+  const cuadricula = ahorros.slice(3, 7)
 
   function buscar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
@@ -16,50 +29,74 @@ export default function Inicio() {
   }
 
   return (
-    <section className="pt-10 sm:pt-20">
-      <h1 className="max-w-2xl text-5xl font-extrabold leading-[1.05] tracking-tight sm:text-7xl">
-        ¿Dónde está más barato hoy?
-      </h1>
-      <p className="mt-5 max-w-xl text-lg text-tinta-suave">
-        Escribe lo que vas a comprar y compara el precio entre supermercados, incluso por kilo o por litro.
-      </p>
+    <>
+      <section className="pb-14 pt-2 text-center sm:pt-6">
+        {(cargando || flotantes.length > 0) && (
+          <div className="mx-auto flex h-[300px] max-w-3xl items-start justify-center gap-3 sm:h-[330px] sm:gap-4">
+            {flotantes.map((ahorro, indice) => (
+              <TarjetaAhorro key={ahorro.grupo.ean} ahorro={ahorro} className={posiciones[indice]} />
+            ))}
+          </div>
+        )}
 
-      <form onSubmit={buscar} role="search" className="mt-10 flex flex-col gap-3 sm:flex-row">
-        <label htmlFor="busqueda" className="sr-only">
-          Producto a buscar
-        </label>
-        <input
-          id="busqueda"
-          type="search"
-          value={texto}
-          onChange={(evento) => setTexto(evento.target.value)}
-          placeholder="Arroz, aceite, leche…"
-          autoComplete="off"
-          maxLength={100}
-          className="min-w-0 flex-1 border-2 border-tinta bg-superficie px-5 py-4 text-xl placeholder:text-tinta-suave"
-        />
-        <button
-          type="submit"
-          className="bg-tinta px-8 py-4 text-xl font-bold text-papel hover:bg-tinta/90 active:translate-y-px"
+        <h1 aria-label="AhorraYa">
+          <Marca grande />
+        </h1>
+        <p className="mt-3 text-tinta-suave">¿Dónde está más barato hoy? Compara tu mercado entre supermercados.</p>
+
+        <form
+          onSubmit={buscar}
+          role="search"
+          className="mx-auto mt-6 flex h-[58px] max-w-[620px] items-center rounded-full border border-tinta/10 bg-superficie py-1 pl-6 pr-1 shadow-[var(--sombra-sm)] focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-tinta"
         >
-          Buscar precios
-        </button>
-      </form>
+          <label htmlFor="busqueda" className="sr-only">
+            Producto a buscar
+          </label>
+          <input
+            id="busqueda"
+            type="search"
+            value={texto}
+            onChange={(evento) => setTexto(evento.target.value)}
+            placeholder="¿Qué quieres comprar hoy?"
+            autoComplete="off"
+            maxLength={100}
+            className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-tinta-suave"
+          />
+          <button
+            type="submit"
+            aria-label="Buscar precios"
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-marcador text-sobre-marcador shadow-[var(--sombra-marcador)] transition hover:brightness-95 active:translate-y-px"
+          >
+            <IconoFlecha className="h-5 w-5" />
+          </button>
+        </form>
 
-      <p className="mt-6 text-tinta-suave">
-        Prueba con:{' '}
-        {sugerencias.map((palabra, indice) => (
-          <span key={palabra}>
+        <p className="sr-only">Prueba con alguna de estas búsquedas</p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+          {sugerencias.map((palabra) => (
             <Link
+              key={palabra}
               to={{ pathname: '/buscar', search: `?${new URLSearchParams({ q: palabra }).toString()}` }}
-              className="font-semibold text-tinta underline decoration-marcador decoration-4 underline-offset-4 hover:bg-marcador hover:text-sobre-marcador"
+              className="pildora"
             >
               {palabra}
             </Link>
-            {indice < sugerencias.length - 1 ? ', ' : ''}
-          </span>
-        ))}
-      </p>
-    </section>
+          ))}
+        </div>
+      </section>
+
+      {cuadricula.length > 0 && (
+        <section>
+          <h2 className="mb-6 flex items-center gap-1.5 text-xl font-semibold tracking-[-0.05em]">
+            Ahorros de hoy <IconoChevron className="h-4 w-4" />
+          </h2>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {cuadricula.map((ahorro) => (
+              <TarjetaAhorro key={ahorro.grupo.ean} ahorro={ahorro} className="block" />
+            ))}
+          </div>
+        </section>
+      )}
+    </>
   )
 }

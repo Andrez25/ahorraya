@@ -9,7 +9,7 @@ interface SeccionProps {
 function Seccion({ titulo, children }: SeccionProps) {
   return (
     <section className="mt-10">
-      <h2 className="text-2xl font-bold">{titulo}</h2>
+      <h2 className="text-2xl font-semibold">{titulo}</h2>
       <div className="mt-3 flex flex-col gap-3 leading-relaxed">{children}</div>
     </section>
   )
@@ -28,7 +28,7 @@ function Lista({ elementos }: { elementos: string[] }) {
 export default function Privacidad() {
   return (
     <article className="max-w-2xl pt-10">
-      <h1 className="text-4xl font-extrabold tracking-tight">Política de tratamiento de datos personales</h1>
+      <h1 className="text-4xl font-semibold tracking-tight">Política de tratamiento de datos personales</h1>
       <p className="mt-3 text-tinta-suave">
         Versión {VERSION_POLITICA} · Vigente desde el {VIGENTE_DESDE}
       </p>

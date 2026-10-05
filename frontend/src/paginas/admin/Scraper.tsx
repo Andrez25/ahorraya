@@ -43,7 +43,7 @@ export default function Scraper() {
 
   return (
     <div>
-      <h2 className="text-2xl font-bold">Actualizar precios ahora</h2>
+      <h2 className="text-2xl font-semibold">Actualizar precios ahora</h2>
       <p className="mt-2 max-w-xl text-tinta-suave">
         El scraper corre solo todos los días a las 9:00 a. m. Con este botón pides una actualización extra; la inicia en
         menos de un minuto y solo puede haber una a la vez.
@@ -52,7 +52,7 @@ export default function Scraper() {
         type="button"
         disabled={solicitar.isPending || hayActiva}
         onClick={() => void pedir()}
-        className="mt-4 bg-tinta px-6 py-3 text-lg font-bold text-papel hover:bg-tinta/90 disabled:opacity-60"
+        className="mt-4 boton"
       >
         {solicitar.isPending ? 'Solicitando…' : hayActiva ? 'Hay una actualización en curso' : 'Actualizar precios ahora'}
       </button>
@@ -69,10 +69,10 @@ export default function Scraper() {
 
       {listaSolicitudes.length > 0 && (
         <>
-          <h3 className="mt-8 text-lg font-bold">Últimas solicitudes</h3>
-          <ul className="mt-2 border-t border-dashed border-borde">
+          <h3 className="mt-8 text-lg font-semibold">Últimas solicitudes</h3>
+          <ul className="mt-2 lista-tarjetas">
             {listaSolicitudes.map((solicitud) => (
-              <li key={solicitud.id} className="border-b border-dashed border-borde py-3">
+              <li key={solicitud.id} className="tarjeta-fila">
                 <p>
                   <span className={claseEstado(solicitud.estado)}>{etiquetasEstado[solicitud.estado] ?? solicitud.estado}</span>
                   <span className="text-tinta-suave">
@@ -88,7 +88,7 @@ export default function Scraper() {
         </>
       )}
 
-      <h2 className="mt-14 text-2xl font-bold">Historial de ejecuciones</h2>
+      <h2 className="mt-14 text-2xl font-semibold">Historial de ejecuciones</h2>
       <div className="mt-3">
         <label htmlFor="filtro-tienda" className="mb-1 block text-sm font-semibold">
           Tienda
@@ -100,7 +100,7 @@ export default function Scraper() {
             setTienda(evento.target.value)
             setPagina(1)
           }}
-          className="border-2 border-tinta bg-transparent px-3 py-2"
+          className="campo campo-chico"
         >
           <option value="">Todas</option>
           {(tiendas.data?.datos ?? []).map((t) => (
@@ -125,9 +125,9 @@ export default function Scraper() {
         <p className="mt-6 text-lg text-tinta-suave">Todavía no hay ejecuciones registradas.</p>
       )}
       {ejecuciones.data && ejecuciones.data.datos.length > 0 && (
-        <ul className={`mt-4 border-t border-dashed border-borde ${ejecuciones.isPlaceholderData ? 'opacity-60' : ''}`}>
+        <ul className={`mt-4 lista-tarjetas ${ejecuciones.isPlaceholderData ? 'opacity-60' : ''}`}>
           {ejecuciones.data.datos.map((ejecucion) => (
-            <li key={ejecucion.id} className="border-b border-dashed border-borde py-3">
+            <li key={ejecucion.id} className="tarjeta-fila">
               <p>
                 <span className="font-semibold">{ejecucion.tienda_nombre}</span>{' '}
                 <span className={claseEstado(ejecucion.estado)}>{etiquetasEstado[ejecucion.estado] ?? ejecucion.estado}</span>

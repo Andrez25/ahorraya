@@ -46,7 +46,7 @@ export default function Historial() {
       >
         {puedeVolver ? 'Volver a los resultados' : 'Ir al inicio'}
       </button>
-      <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">{nombre}</h1>
+      <h1 className="mt-3 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{nombre}</h1>
       {tienda && <p className="mt-1 text-lg text-tinta-suave">Historial de precios en {tienda}</p>}
 
       <div className="mt-6">
@@ -57,7 +57,7 @@ export default function Historial() {
           id="periodo"
           value={dias}
           onChange={(evento) => setDias(Number(evento.target.value))}
-          className="border-2 border-tinta bg-white px-3 py-2"
+          className="campo campo-chico"
         >
           {periodos.map((periodo) => (
             <option key={periodo.dias} value={periodo.dias}>
@@ -74,28 +74,28 @@ export default function Historial() {
           Cargando historial…
         </p>
       ) : consulta.isError ? (
-        <div className="mt-10 border-l-4 border-alerta bg-white p-4" role="alert">
-          <p className="font-bold text-alerta">No pudimos traer el historial</p>
+        <div className="mt-10 tarjeta p-4" role="alert">
+          <p className="font-semibold text-alerta">No pudimos traer el historial</p>
           <p className="mt-1">{consulta.error.message}</p>
         </div>
       ) : puntos.length === 0 ? (
         <p className="mt-10 text-lg">No hay precios guardados para este producto en el periodo elegido.</p>
       ) : (
         <>
-          <dl className="mt-8 grid grid-cols-1 gap-4 border-y border-dashed border-borde py-4 min-[360px]:grid-cols-3">
-            <div>
+          <dl className="tarjeta mt-8 grid grid-cols-1 gap-3 p-5 sm:grid-cols-3">
+            <div className="flex items-baseline justify-between gap-3 sm:block">
               <dt className="text-sm text-tinta-suave">Precio actual</dt>
-              <dd className="text-2xl font-extrabold tabular-nums">{actual !== undefined ? pesos(actual) : ''}</dd>
+              <dd className="text-2xl font-semibold tabular-nums">{actual !== undefined ? pesos(actual) : ''}</dd>
             </div>
-            <div>
+            <div className="flex items-baseline justify-between gap-3 sm:block">
               <dt className="text-sm text-tinta-suave">El más bajo</dt>
-              <dd className="text-2xl font-extrabold tabular-nums text-ahorro">
+              <dd className="text-2xl font-semibold tabular-nums text-ahorro">
                 {minimo !== undefined ? pesos(minimo) : ''}
               </dd>
             </div>
-            <div>
+            <div className="flex items-baseline justify-between gap-3 sm:block">
               <dt className="text-sm text-tinta-suave">El más alto</dt>
-              <dd className="text-2xl font-extrabold tabular-nums">{maximo !== undefined ? pesos(maximo) : ''}</dd>
+              <dd className="text-2xl font-semibold tabular-nums">{maximo !== undefined ? pesos(maximo) : ''}</dd>
             </div>
           </dl>
 

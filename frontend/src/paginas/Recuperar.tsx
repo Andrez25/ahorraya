@@ -39,7 +39,7 @@ export default function Recuperar() {
   if (confirmacion) {
     return (
       <section className="max-w-md pt-10">
-        <h1 className="text-4xl font-extrabold tracking-tight">Revisa tu correo</h1>
+        <h1 className="text-4xl font-semibold tracking-tight">Revisa tu correo</h1>
         <p className="mt-4 text-lg" role="status">
           {confirmacion.charAt(0).toUpperCase() + confirmacion.slice(1)}.
         </p>
@@ -53,7 +53,7 @@ export default function Recuperar() {
 
   return (
     <section className="max-w-md pt-10">
-      <h1 className="text-4xl font-extrabold tracking-tight">Recuperar contraseña</h1>
+      <h1 className="text-4xl font-semibold tracking-tight">Recuperar contraseña</h1>
       <p className="mt-3 text-tinta-suave">Escribe tu correo y te enviaremos un enlace para crear una contraseña nueva.</p>
 
       <form onSubmit={enviar} noValidate className="mt-8 flex flex-col gap-5">
@@ -73,7 +73,7 @@ export default function Recuperar() {
         <button
           type="submit"
           disabled={enviando}
-          className="bg-tinta px-6 py-3 text-lg font-bold text-papel hover:bg-tinta/90 disabled:opacity-60"
+          className="boton"
         >
           {enviando ? 'Enviando…' : 'Enviar enlace'}
         </button>

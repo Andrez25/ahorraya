@@ -46,9 +46,9 @@ export default function Restablecer() {
   if (!token) {
     return (
       <section className="max-w-md pt-10">
-        <h1 className="text-4xl font-extrabold tracking-tight">Enlace incompleto</h1>
+        <h1 className="text-4xl font-semibold tracking-tight">Enlace incompleto</h1>
         <p className="mt-4 text-lg text-tinta-suave">Este enlace no trae el código de recuperación. Pide uno nuevo.</p>
-        <Link to="/recuperar" className="mt-8 inline-block bg-tinta px-6 py-3 font-bold text-papel hover:bg-tinta/90">
+        <Link to="/recuperar" className="mt-8 boton">
           Pedir un enlace nuevo
         </Link>
       </section>
@@ -58,11 +58,11 @@ export default function Restablecer() {
   if (listo) {
     return (
       <section className="max-w-md pt-10">
-        <h1 className="text-4xl font-extrabold tracking-tight">Contraseña actualizada</h1>
+        <h1 className="text-4xl font-semibold tracking-tight">Contraseña actualizada</h1>
         <p className="mt-4 text-lg" role="status">
           Ya puedes ingresar con tu contraseña nueva.
         </p>
-        <Link to="/ingresar" className="mt-8 inline-block bg-tinta px-6 py-3 font-bold text-papel hover:bg-tinta/90">
+        <Link to="/ingresar" className="mt-8 boton">
           Ingresar
         </Link>
       </section>
@@ -71,7 +71,7 @@ export default function Restablecer() {
 
   return (
     <section className="max-w-md pt-10">
-      <h1 className="text-4xl font-extrabold tracking-tight">Crea tu contraseña nueva</h1>
+      <h1 className="text-4xl font-semibold tracking-tight">Crea tu contraseña nueva</h1>
 
       <form onSubmit={enviar} noValidate className="mt-8 flex flex-col gap-5">
         <Campo
@@ -108,7 +108,7 @@ export default function Restablecer() {
         <button
           type="submit"
           disabled={enviando}
-          className="bg-tinta px-6 py-3 text-lg font-bold text-papel hover:bg-tinta/90 disabled:opacity-60"
+          className="boton"
         >
           {enviando ? 'Guardando…' : 'Guardar contraseña'}
         </button>
