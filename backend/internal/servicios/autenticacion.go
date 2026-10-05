@@ -36,7 +36,9 @@ const (
 )
 
 type AlmacenUsuarios interface {
-	Crear(ctx context.Context, nombre, correo, contrasenaHash string) (modelos.Usuario, error)
+	Crear(ctx context.Context, nombre, correo, contrasenaHash, politicaVersion string) (modelos.Usuario, error)
+	ContarAdministradores(ctx context.Context) (int, error)
+	Eliminar(ctx context.Context, id int64) error
 	BuscarPorCorreo(ctx context.Context, correo string) (modelos.Usuario, error)
 	BuscarPorID(ctx context.Context, id int64) (modelos.Usuario, error)
 	ActualizarNombre(ctx context.Context, id int64, nombre string) (modelos.Usuario, error)
@@ -75,7 +77,10 @@ func NuevoServicioAutenticacion(almacen AlmacenUsuarios, tokens *seguridad.Gesto
 	}, nil
 }
 
-func (s *ServicioAutenticacion) Registrar(ctx context.Context, nombre, correo, contrasena string, cliente DatosCliente) (modelos.RespuestaSesion, error) {
+func (s *ServicioAutenticacion) Registrar(ctx context.Context, nombre, correo, contrasena string, aceptaPolitica bool, versionPolitica string, cliente DatosCliente) (modelos.RespuestaSesion, error) {
+	if err := validarPolitica(aceptaPolitica, versionPolitica); err != nil {
+		return modelos.RespuestaSesion{}, err
+	}
 	nombre, err := validarNombre(nombre)
 	if err != nil {
 		return modelos.RespuestaSesion{}, err
@@ -93,7 +98,7 @@ func (s *ServicioAutenticacion) Registrar(ctx context.Context, nombre, correo, c
 		return modelos.RespuestaSesion{}, err
 	}
 
-	usuario, err := s.almacen.Crear(ctx, nombre, correo, hash)
+	usuario, err := s.almacen.Crear(ctx, nombre, correo, hash, versionPolitica)
 	if errors.Is(err, modelos.ErrCorreoDuplicado) {
 		return modelos.RespuestaSesion{}, ErrCorreoRegistrado
 	}
@@ -367,4 +372,49 @@ func truncarTexto(texto string, maximo int) string {
 		return texto
 	}
 	return string(runas[:maximo])
+}
+
+func validarPolitica(acepta bool, version string) error {
+	if !acepta {
+		return fmt.Errorf("%w: debes aceptar la política de tratamiento de datos personales para crear tu cuenta", ErrParametroInvalido)
+	}
+	if version != modelos.VersionPolitica {
+		return fmt.Errorf("%w: la política de privacidad cambió, recarga la página para leerla y aceptarla", ErrConflicto)
+	}
+	return nil
+}
+
+func (s *ServicioAutenticacion) EliminarCuenta(ctx context.Context, usuarioID int64, contrasena string) error {
+	usuario, err := s.almacen.BuscarPorID(ctx, usuarioID)
+	if errors.Is(err, modelos.ErrRegistroNoEncontrado) {
+		return ErrSesionInvalida
+	}
+	if err != nil {
+		return err
+	}
+
+	valida, err := seguridad.VerificarContrasena(contrasena, usuario.ContrasenaHash)
+	if err != nil {
+		return err
+	}
+	if !valida {
+		return ErrContrasenaActual
+	}
+
+	if usuario.Rol == modelos.RolAdministrador {
+		total, err := s.almacen.ContarAdministradores(ctx)
+		if err != nil {
+			return err
+		}
+		if total <= 1 {
+			return fmt.Errorf("%w: eres el único administrador, entrega ese rol a otra cuenta antes de eliminar la tuya", ErrConflicto)
+		}
+	}
+
+	if err := s.almacen.Eliminar(ctx, usuario.ID); err != nil {
+		return err
+	}
+
+	s.registro.Info("cuenta eliminada por su titular", "usuario_id", usuario.ID)
+	return nil
 }

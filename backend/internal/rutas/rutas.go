@@ -80,9 +80,11 @@ func Configurar(dep Dependencias) *gin.Engine {
 		dep.Limitador.Middleware(),
 		middleware.LimiteCuerpo(tamanoMaximoCuerpo),
 		middleware.RequiereAutenticacion(dep.Tokens),
+		middleware.RequiereCuentaVigente(dep.Roles),
 	)
 	cuenta.GET("", dep.Autenticacion.Perfil)
 	cuenta.PATCH("", dep.Autenticacion.ActualizarPerfil)
+	cuenta.DELETE("", dep.Autenticacion.EliminarCuenta)
 	cuenta.PUT("/contrasena", dep.Autenticacion.CambiarContrasena)
 	cuenta.GET("/favoritos", dep.Favoritos.Listar)
 	cuenta.POST("/favoritos", dep.Favoritos.Agregar)

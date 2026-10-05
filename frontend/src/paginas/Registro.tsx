@@ -12,9 +12,10 @@ interface Errores {
   correo: string | null
   contrasena: string | null
   confirmacion: string | null
+  politica: string | null
 }
 
-const sinErrores: Errores = { nombre: null, correo: null, contrasena: null, confirmacion: null }
+const sinErrores: Errores = { nombre: null, correo: null, contrasena: null, confirmacion: null, politica: null }
 
 export default function Registro() {
   const { estado, registrar } = useSesion()
@@ -23,6 +24,7 @@ export default function Registro() {
   const [correo, setCorreo] = useState('')
   const [contrasena, setContrasena] = useState('')
   const [confirmacion, setConfirmacion] = useState('')
+  const [acepta, setAcepta] = useState(false)
   const [errores, setErrores] = useState<Errores>(sinErrores)
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
@@ -38,13 +40,14 @@ export default function Registro() {
       correo: validarCorreo(correo),
       contrasena: validarContrasena(contrasena),
       confirmacion: confirmacion === contrasena ? null : 'Las dos contraseñas deben ser iguales.',
+      politica: acepta ? null : 'Debes aceptar la política para crear tu cuenta.',
     }
     setErrores(siguientes)
     if (Object.values(siguientes).some((error) => error !== null)) return
 
     setEnviando(true)
     try {
-      await registrar(nombre.trim().replace(/\s+/g, ' '), correo.trim(), contrasena)
+      await registrar(nombre.trim().replace(/\s+/g, ' '), correo.trim(), contrasena, acepta)
     } catch (error) {
       setErrorGeneral(error instanceof ErrorApi ? error.message : 'No pudimos crear tu cuenta.')
     } finally {
@@ -98,6 +101,36 @@ export default function Registro() {
           error={errores.confirmacion}
           maxLength={128}
         />
+
+        <div>
+          <label className="flex items-start gap-3">
+            <input
+              type="checkbox"
+              checked={acepta}
+              onChange={(evento) => setAcepta(evento.target.checked)}
+              aria-invalid={errores.politica ? true : undefined}
+              aria-describedby={errores.politica ? 'politica-error' : undefined}
+              className="mt-1 h-5 w-5 shrink-0 accent-tinta"
+            />
+            <span>
+              Acepto la{' '}
+              <a
+                href="/privacidad"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold underline underline-offset-2"
+              >
+                Política de tratamiento de datos personales
+              </a>{' '}
+              y autorizo el tratamiento de mis datos para las finalidades que allí se describen.
+            </span>
+          </label>
+          {errores.politica && (
+            <p id="politica-error" className="mt-1 text-sm font-semibold text-alerta">
+              {errores.politica}
+            </p>
+          )}
+        </div>
 
         {errorGeneral && <AvisoError titulo="No pudimos crear tu cuenta" mensaje={errorGeneral} />}
 

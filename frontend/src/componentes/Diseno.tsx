@@ -8,7 +8,7 @@ function enlace({ isActive }: { isActive: boolean }): string {
 }
 
 export default function Diseno() {
-  const { estado } = useSesion()
+  const { estado, usuario } = useSesion()
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -36,6 +36,11 @@ export default function Diseno() {
               <NavLink to="/alertas" className={enlace}>
                 Alertas
               </NavLink>
+              {usuario?.rol === 'administrador' && (
+                <NavLink to="/admin" className={enlace}>
+                  Admin
+                </NavLink>
+              )}
               <NavLink to="/cuenta" className={enlace}>
                 Mi cuenta
               </NavLink>
@@ -54,10 +59,18 @@ export default function Diseno() {
       </main>
 
       <footer className="border-t border-dashed border-borde">
-        <p className="mx-auto max-w-4xl px-5 py-6 text-sm text-tinta-suave">
-          Los precios son de referencia y se toman de los sitios públicos de cada tienda; pueden cambiar en cualquier
-          momento. AhorraYa no está afiliado a ninguna de las tiendas.
-        </p>
+        <div className="mx-auto max-w-4xl px-5 py-6 text-sm text-tinta-suave">
+          <p>
+            Los precios son de referencia: se toman de la tienda en línea de cada supermercado, sin ciudad seleccionada,
+            y pueden ser distintos a los de la tienda física o a los de tu ciudad. Confirma siempre el precio final en
+            la tienda. AhorraYa no está afiliado a ninguna de las tiendas.
+          </p>
+          <p className="mt-3">
+            <Link to="/privacidad" className="font-semibold underline underline-offset-2 hover:text-tinta">
+              Política de privacidad
+            </Link>
+          </p>
+        </div>
       </footer>
     </div>
   )

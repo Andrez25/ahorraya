@@ -19,8 +19,14 @@ func NuevoControladorAutenticacion(servicio *servicios.ServicioAutenticacion, re
 }
 
 type solicitudRegistro struct {
-	Nombre     string `json:"nombre"`
-	Correo     string `json:"correo"`
+	Nombre          string `json:"nombre"`
+	Correo          string `json:"correo"`
+	Contrasena      string `json:"contrasena"`
+	AceptaPolitica  bool   `json:"acepta_politica"`
+	VersionPolitica string `json:"version_politica"`
+}
+
+type solicitudEliminarCuenta struct {
 	Contrasena string `json:"contrasena"`
 }
 
@@ -48,7 +54,8 @@ func (c *ControladorAutenticacion) Registrar(ctx *gin.Context) {
 		return
 	}
 
-	sesion, err := c.servicio.Registrar(ctx.Request.Context(), solicitud.Nombre, solicitud.Correo, solicitud.Contrasena, datosCliente(ctx))
+	sesion, err := c.servicio.Registrar(ctx.Request.Context(), solicitud.Nombre, solicitud.Correo, solicitud.Contrasena,
+		solicitud.AceptaPolitica, solicitud.VersionPolitica, datosCliente(ctx))
 	if err != nil {
 		responderError(ctx, c.registro, err)
 		return
@@ -140,4 +147,17 @@ func datosCliente(ctx *gin.Context) servicios.DatosCliente {
 		Agente: ctx.Request.UserAgent(),
 		IP:     ctx.ClientIP(),
 	}
+}
+
+func (c *ControladorAutenticacion) EliminarCuenta(ctx *gin.Context) {
+	var solicitud solicitudEliminarCuenta
+	if !leerJSON(ctx, &solicitud) {
+		return
+	}
+
+	if err := c.servicio.EliminarCuenta(ctx.Request.Context(), middleware.UsuarioID(ctx), solicitud.Contrasena); err != nil {
+		responderError(ctx, c.registro, err)
+		return
+	}
+	ctx.Status(http.StatusNoContent)
 }

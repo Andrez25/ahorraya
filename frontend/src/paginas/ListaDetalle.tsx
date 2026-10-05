@@ -30,7 +30,7 @@ function FilaItem({ listaId, item }: { listaId: number; item: ItemLista }) {
 
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-dashed border-borde py-4">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
         <a
           href={item.url}
           target="_blank"

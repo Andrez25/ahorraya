@@ -25,10 +25,11 @@ func NuevoRepositorioUsuarios(pool *pgxpool.Pool) *RepositorioUsuarios {
 	return &RepositorioUsuarios{pool: pool}
 }
 
-func (r *RepositorioUsuarios) Crear(ctx context.Context, nombre, correo, contrasenaHash string) (modelos.Usuario, error) {
+func (r *RepositorioUsuarios) Crear(ctx context.Context, nombre, correo, contrasenaHash, politicaVersion string) (modelos.Usuario, error) {
 	fila := r.pool.QueryRow(ctx,
-		`INSERT INTO usuarios (nombre, correo, contrasena_hash) VALUES ($1, $2, $3) RETURNING `+columnasUsuario,
-		nombre, correo, contrasenaHash,
+		`INSERT INTO usuarios (nombre, correo, contrasena_hash, politica_version, politica_aceptada_en)
+VALUES ($1, $2, $3, $4, now()) RETURNING `+columnasUsuario,
+		nombre, correo, contrasenaHash, politicaVersion,
 	)
 
 	usuario, err := escanearUsuario(fila)
@@ -167,4 +168,23 @@ func escanearUsuario(fila pgx.Row) (modelos.Usuario, error) {
 		return usuario, modelos.ErrRegistroNoEncontrado
 	}
 	return usuario, err
+}
+
+func (r *RepositorioUsuarios) ContarAdministradores(ctx context.Context) (int, error) {
+	var total int
+	if err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM usuarios WHERE rol = 'administrador'`).Scan(&total); err != nil {
+		return 0, fmt.Errorf("contar administradores: %w", err)
+	}
+	return total, nil
+}
+
+func (r *RepositorioUsuarios) Eliminar(ctx context.Context, id int64) error {
+	etiqueta, err := r.pool.Exec(ctx, `DELETE FROM usuarios WHERE id = $1`, id)
+	if err != nil {
+		return fmt.Errorf("eliminar usuario: %w", err)
+	}
+	if etiqueta.RowsAffected() == 0 {
+		return modelos.ErrRegistroNoEncontrado
+	}
+	return nil
 }

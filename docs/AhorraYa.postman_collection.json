@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "AhorraYa API",
-    "description": "API de AhorraYa: comparador de precios de supermercados en Colombia (Jumbo, D1 y Olímpica).\n\n**Cómo usarla:**\n1. Ejecuta *2. Autenticación → Iniciar sesión*. Los tokens se guardan solos.\n2. Ya puedes usar las rutas privadas: el token se envía automáticamente.\n3. El token de acceso dura 15 minutos; si vence, usa *Renovar sesión*.\n\nStack: Go 1.27 + Gin, PostgreSQL 16, Docker. Autor: Sergio Andrez Rueda Soto (SENA ADSO).",
+    "description": "API de AhorraYa: comparador de precios de supermercados en Colombia (Jumbo y D1).\n\n**Cómo usarla:**\n1. Ejecuta *2. Autenticación → Iniciar sesión*. Los tokens se guardan solos.\n2. Ya puedes usar las rutas privadas: el token se envía automáticamente.\n3. El token de acceso dura 15 minutos; si vence, usa *Renovar sesión*.\n\nStack: Go 1.27 + Gin, PostgreSQL 16, Docker. Autor: Sergio Andrez Rueda Soto (SENA ADSO).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -300,7 +300,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Usuario de Prueba\",\n  \"correo\": \"prueba@correo.com\",\n  \"contrasena\": \"Clave1234\"\n}",
+              "raw": "{\n  \"nombre\": \"Usuario de Prueba\",\n  \"correo\": \"prueba@correo.com\",\n  \"contrasena\": \"Clave1234\",\n  \"acepta_politica\": true,\n  \"version_politica\": \"2026-10\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -709,6 +709,38 @@
               }
             }
           ]
+        },
+        {
+          "name": "Eliminar mi cuenta",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/usuarios/yo",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "usuarios",
+                "yo"
+              ]
+            },
+            "description": "Borra tu cuenta y todos tus datos (favoritos, listas, alertas y sesiones). Pide tu contraseña. Un administrador único no puede eliminarse.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contrasena\": \"ESCRIBE_TU_CONTRASENA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         }
       ]
     },

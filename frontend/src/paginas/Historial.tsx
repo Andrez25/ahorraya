@@ -57,7 +57,7 @@ export default function Historial() {
           id="periodo"
           value={dias}
           onChange={(evento) => setDias(Number(evento.target.value))}
-          className="border-2 border-tinta bg-superficie px-3 py-2"
+          className="border-2 border-tinta bg-white px-3 py-2"
         >
           {periodos.map((periodo) => (
             <option key={periodo.dias} value={periodo.dias}>
@@ -74,7 +74,7 @@ export default function Historial() {
           Cargando historial…
         </p>
       ) : consulta.isError ? (
-        <div className="mt-10 border-l-4 border-alerta bg-superficie p-4" role="alert">
+        <div className="mt-10 border-l-4 border-alerta bg-white p-4" role="alert">
           <p className="font-bold text-alerta">No pudimos traer el historial</p>
           <p className="mt-1">{consulta.error.message}</p>
         </div>
@@ -82,7 +82,7 @@ export default function Historial() {
         <p className="mt-10 text-lg">No hay precios guardados para este producto en el periodo elegido.</p>
       ) : (
         <>
-          <dl className="mt-8 grid grid-cols-3 gap-4 border-y border-dashed border-borde py-4">
+          <dl className="mt-8 grid grid-cols-1 gap-4 border-y border-dashed border-borde py-4 min-[360px]:grid-cols-3">
             <div>
               <dt className="text-sm text-tinta-suave">Precio actual</dt>
               <dd className="text-2xl font-extrabold tabular-nums">{actual !== undefined ? pesos(actual) : ''}</dd>
@@ -111,27 +111,23 @@ export default function Historial() {
             >
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={datosGrafica} margin={{ top: 10, right: 16, bottom: 0, left: 8 }}>
-                  <CartesianGrid stroke="var(--borde)" strokeDasharray="4 4" vertical={false} />
-                  <XAxis dataKey="fecha" tick={{ fill: 'var(--tinta-suave)', fontSize: 13 }} tickLine={false} />
+                  <CartesianGrid stroke="#d9dce3" strokeDasharray="4 4" vertical={false} />
+                  <XAxis dataKey="fecha" tick={{ fill: '#5b6478', fontSize: 13 }} tickLine={false} />
                   <YAxis
                     tickFormatter={(valor: number) => pesos(valor)}
-                    tick={{ fill: 'var(--tinta-suave)', fontSize: 13 }}
+                    tick={{ fill: '#5b6478', fontSize: 13 }}
                     tickLine={false}
                     axisLine={false}
                     width={78}
                     domain={['auto', 'auto']}
                   />
-                  <Tooltip
-                    formatter={(valor) => [pesos(Number(valor)), 'Precio']}
-                    contentStyle={{ background: 'var(--superficie)', border: '1px solid var(--borde)', color: 'var(--tinta)' }}
-                    labelStyle={{ color: 'var(--tinta)' }}
-                  />
+                  <Tooltip formatter={(valor) => [pesos(Number(valor)), 'Precio']} />
                   <Line
                     type="stepAfter"
                     dataKey="precio"
-                    stroke="var(--tinta)"
+                    stroke="#16213b"
                     strokeWidth={3}
-                    dot={{ r: 4, fill: '#ffe04a', stroke: 'var(--tinta)', strokeWidth: 2 }}
+                    dot={{ r: 4, fill: '#ffe04a', stroke: '#16213b', strokeWidth: 2 }}
                     isAnimationActive={false}
                   />
                 </LineChart>

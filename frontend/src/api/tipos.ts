@@ -183,3 +183,90 @@ export interface Alerta extends Producto {
 export interface Datos<T> {
   datos: T
 }
+
+export interface EjecucionResumen {
+  estado: string
+  productos_procesados: number
+  mensaje_error: string | null
+  iniciado_en: string
+  finalizado_en: string | null
+}
+
+export interface TiendaAdmin {
+  id: number
+  codigo: string
+  nombre: string
+  url_base: string
+  activa: boolean
+  categoria_raiz: string
+  categorias_excluidas: string
+  plataforma: string
+  pausa_ms: number
+  limite_busqueda: number
+  productos: number
+  ultima_ejecucion: EjecucionResumen | null
+}
+
+export interface Estadisticas {
+  usuarios: number
+  usuarios_nuevos_7_dias: number
+  productos_activos: number
+  precios_guardados: number
+  listas: number
+  favoritos: number
+  alertas_activas: number
+  terminos_activos: number
+  tiendas: TiendaAdmin[]
+}
+
+export interface Ejecucion {
+  id: number
+  tienda_codigo: string
+  tienda_nombre: string
+  estado: string
+  productos_procesados: number
+  mensaje_error: string | null
+  iniciado_en: string
+  finalizado_en: string | null
+  duracion_segundos: number | null
+}
+
+export interface TerminoBusqueda {
+  id: number
+  termino: string
+  activo: boolean
+  creado_en: string
+}
+
+export interface SolicitudScraping {
+  id: number
+  solicitado_por: string | null
+  estado: string
+  mensaje: string | null
+  creado_en: string
+  iniciado_en: string | null
+  finalizado_en: string | null
+}
+
+export interface UsuarioAdmin {
+  id: number
+  nombre: string
+  correo: string
+  rol: 'usuario' | 'administrador'
+  creado_en: string
+  ultimo_acceso: string | null
+  bloqueado_hasta: string | null
+}
+
+export interface CambiosTienda {
+  activa: boolean
+  pausa_ms: number
+  limite_busqueda: number
+  categoria_raiz: string
+  categorias_excluidas: string
+}
+
+export interface Pagina<T> {
+  datos: T[]
+  paginacion: Paginacion
+}

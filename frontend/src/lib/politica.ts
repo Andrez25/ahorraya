@@ -1,0 +1,5 @@
+export const VERSION_POLITICA = '2026-10'
+export const VIGENTE_DESDE = '4 de octubre de 2026'
+export const RESPONSABLE = 'Sergio Andrez Rueda Soto'
+export const CORREO_CONTACTO = '[COMPLETAR: correo de contacto]'
+export const UBICACION = 'Girón, Santander, Colombia'

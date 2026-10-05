@@ -7,7 +7,7 @@ export interface ValorSesion {
   estado: EstadoSesion
   usuario: PerfilUsuario | null
   iniciarSesion: (correo: string, contrasena: string) => Promise<void>
-  registrar: (nombre: string, correo: string, contrasena: string) => Promise<void>
+  registrar: (nombre: string, correo: string, contrasena: string, aceptaPolitica: boolean) => Promise<void>
   cerrarSesion: () => Promise<void>
   aplicarSesion: (sesion: Sesion) => void
   actualizarUsuario: (usuario: PerfilUsuario) => void

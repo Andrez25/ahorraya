@@ -40,3 +40,16 @@ export function fechaCorta(fecha: string): string {
 export function rutaHistorial(id: number, nombre: string, tienda: string): string {
   return `/historial/${id}?${new URLSearchParams({ nombre, tienda }).toString()}`
 }
+
+const formatoFechaHora = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short' })
+
+export function fechaHora(fecha: string): string {
+  const momento = new Date(fecha)
+  if (Number.isNaN(momento.getTime())) return fecha
+  return formatoFechaHora.format(momento)
+}
+
+export function duracion(segundos: number): string {
+  if (segundos < 60) return `${segundos} s`
+  return `${Math.floor(segundos / 60)} min ${segundos % 60} s`
+}

@@ -2,6 +2,8 @@ package modelos
 
 import "time"
 
+const VersionPolitica = "2026-10"
+
 type Usuario struct {
 	ID               int64
 	Nombre           string

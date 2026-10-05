@@ -1,4 +1,5 @@
 import { createBrowserRouter } from 'react-router'
+import RutaAdministrador from '../auth/RutaAdministrador'
 import RutaPrivada from '../auth/RutaPrivada'
 import Diseno from '../componentes/Diseno'
 import Inicio from '../paginas/Inicio'
@@ -14,6 +15,14 @@ import Favoritos from '../paginas/Favoritos'
 import Listas from '../paginas/Listas'
 import ListaDetalle from '../paginas/ListaDetalle'
 import Alertas from '../paginas/Alertas'
+import PanelAdmin from '../paginas/admin/PanelAdmin'
+import Resumen from '../paginas/admin/Resumen'
+import Tiendas from '../paginas/admin/Tiendas'
+import Terminos from '../paginas/admin/Terminos'
+import Scraper from '../paginas/admin/Scraper'
+import Usuarios from '../paginas/admin/Usuarios'
+import Privacidad from '../paginas/Privacidad'
+import CuentaEliminada from '../paginas/CuentaEliminada'
 import NoEncontrada from '../paginas/NoEncontrada'
 import ErrorInesperado from '../paginas/ErrorInesperado'
 
@@ -30,6 +39,8 @@ export const router = createBrowserRouter([
       { path: 'registro', element: <Registro /> },
       { path: 'recuperar', element: <Recuperar /> },
       { path: 'restablecer-contrasena', element: <Restablecer /> },
+      { path: 'privacidad', element: <Privacidad /> },
+      { path: 'cuenta-eliminada', element: <CuentaEliminada /> },
       {
         element: <RutaPrivada />,
         children: [
@@ -38,6 +49,22 @@ export const router = createBrowserRouter([
           { path: 'listas', element: <Listas /> },
           { path: 'listas/:id', element: <ListaDetalle /> },
           { path: 'alertas', element: <Alertas /> },
+          {
+            path: 'admin',
+            element: <RutaAdministrador />,
+            children: [
+              {
+                element: <PanelAdmin />,
+                children: [
+                  { index: true, element: <Resumen /> },
+                  { path: 'tiendas', element: <Tiendas /> },
+                  { path: 'terminos', element: <Terminos /> },
+                  { path: 'scraper', element: <Scraper /> },
+                  { path: 'usuarios', element: <Usuarios /> },
+                ],
+              },
+            ],
+          },
         ],
       },
       { path: '*', element: <NoEncontrada /> },

@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { solicitar } from '../api/cliente'
 import type { PerfilUsuario, RespuestaSesion, Sesion } from '../api/tipos'
 import { alCerrarSesion, guardarSesion, hayRenovacion, limpiarSesion, observarOtrasPestanas, renovacionActual, renovarSesion } from './almacen'
+import { VERSION_POLITICA } from '../lib/politica'
 import { ContextoSesion } from './contexto'
 import type { EstadoSesion, ValorSesion } from './contexto'
 
@@ -62,10 +63,10 @@ export default function ProveedorSesion({ children }: { children: ReactNode }) {
   )
 
   const registrar = useCallback(
-    async (nombre: string, correo: string, contrasena: string) => {
+    async (nombre: string, correo: string, contrasena: string, aceptaPolitica: boolean) => {
       const { datos } = await solicitar<RespuestaSesion>('/auth/registro', {
         metodo: 'POST',
-        cuerpo: { nombre, correo, contrasena },
+        cuerpo: { nombre, correo, contrasena, acepta_politica: aceptaPolitica, version_politica: VERSION_POLITICA },
       })
       aplicarSesion(datos)
     },

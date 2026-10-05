@@ -73,3 +73,21 @@ func RequiereAdministrador(verificador VerificadorRol) gin.HandlerFunc {
 		c.Next()
 	}
 }
+
+func RequiereCuentaVigente(verificador VerificadorRol) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		rol, err := verificador.RolDe(c.Request.Context(), UsuarioID(c))
+		if errors.Is(err, modelos.ErrRegistroNoEncontrado) {
+			c.Header("WWW-Authenticate", `Bearer realm="ahorraya", error="invalid_token"`)
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "sesión inválida o vencida"})
+			return
+		}
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "error interno del servidor"})
+			return
+		}
+
+		c.Set(ClaveRol, rol)
+		c.Next()
+	}
+}
