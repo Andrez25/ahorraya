@@ -56,7 +56,7 @@ export default function Registro() {
   }
 
   return (
-    <section className="max-w-md pt-10">
+    <section className="mx-auto max-w-md pt-10">
       <h1 className="text-4xl font-semibold tracking-tight">Crear cuenta</h1>
       <p className="mt-3 text-tinta-suave">Es gratis y solo toma un minuto.</p>
 

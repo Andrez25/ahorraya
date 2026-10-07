@@ -99,9 +99,11 @@ export default function Historial() {
             </div>
           </dl>
 
-          {puntos.length < 2 ? (
+          {puntos.length < 4 ? (
             <p className="mt-8 max-w-xl text-lg">
-              Por ahora solo tenemos el precio de hoy. A medida que pasen los días verás aquí cómo sube y baja.
+              {puntos.length === 1
+                ? 'Por ahora solo tenemos el precio de hoy. A medida que pasen los días verás aquí cómo sube y baja.'
+                : 'Todavía no hay suficiente historial para mostrar una gráfica útil. Vuelve en unos días.'}
             </p>
           ) : (
             <div

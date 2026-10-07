@@ -17,8 +17,8 @@ export default function FilaProducto({ producto, masBarato, destacarPorUnidad }:
   const nombre = tituloProducto(producto.nombre)
 
   return (
-    <li className="tarjeta-fila flex flex-wrap items-center gap-x-4 gap-y-3">
-      <div className="min-w-0 flex-1 basis-56">
+    <li className="tarjeta-fila flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-3">
+      <div className="min-w-0 flex-1 sm:basis-56">
         <a
           href={producto.url}
           target="_blank"
@@ -42,7 +42,7 @@ export default function FilaProducto({ producto, masBarato, destacarPorUnidad }:
         <AccionesProducto productoId={producto.id} precio={producto.precio} />
       </div>
 
-      <div className="ml-auto shrink-0 text-right">
+      <div className="shrink-0 text-right sm:ml-auto">
         {masBarato && <span className="etiqueta-marcador mb-1">Más barato</span>}
         {principalEsUnidad ? (
           <>

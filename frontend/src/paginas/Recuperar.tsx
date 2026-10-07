@@ -38,7 +38,7 @@ export default function Recuperar() {
 
   if (confirmacion) {
     return (
-      <section className="max-w-md pt-10">
+      <section className="mx-auto max-w-md pt-10">
         <h1 className="text-4xl font-semibold tracking-tight">Revisa tu correo</h1>
         <p className="mt-4 text-lg" role="status">
           {confirmacion.charAt(0).toUpperCase() + confirmacion.slice(1)}.
@@ -52,7 +52,7 @@ export default function Recuperar() {
   }
 
   return (
-    <section className="max-w-md pt-10">
+    <section className="mx-auto max-w-md pt-10">
       <h1 className="text-4xl font-semibold tracking-tight">Recuperar contraseña</h1>
       <p className="mt-3 text-tinta-suave">Escribe tu correo y te enviaremos un enlace para crear una contraseña nueva.</p>
 

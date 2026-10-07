@@ -42,7 +42,7 @@ export default function Ingresar() {
   }
 
   return (
-    <section className="max-w-md pt-10">
+    <section className="mx-auto max-w-md pt-10">
       <h1 className="text-4xl font-semibold tracking-tight">Ingresar</h1>
       <p className="mt-3 text-tinta-suave">Entra para guardar favoritos, armar listas de mercado y recibir alertas de precio.</p>
 

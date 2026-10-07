@@ -21,7 +21,7 @@ export default function GrupoComparado({ grupo }: Props) {
 
       <ul className="mt-4">
         {grupo.ofertas.map((oferta, indice) => (
-          <li key={oferta.producto_id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-borde py-3 first:border-t-0 first:pt-0">
+          <li key={oferta.producto_id} className="flex flex-col gap-2 border-t border-borde py-3 first:border-t-0 first:pt-0 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4 sm:gap-y-2">
             <div className="min-w-0">
               <a
                 href={oferta.url}
@@ -43,7 +43,7 @@ export default function GrupoComparado({ grupo }: Props) {
               <AccionesProducto productoId={oferta.producto_id} precio={oferta.precio} />
             </div>
 
-                  <p
+            <p
               className={`shrink-0 text-2xl font-semibold tabular-nums ${indice === 0 && grupo.ahorro > 0 ? 'rounded-full bg-marcador px-4 py-1 text-sobre-marcador' : ''}`}
             >
               {pesos(oferta.precio)}

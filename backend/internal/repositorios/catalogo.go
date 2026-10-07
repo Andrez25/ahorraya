@@ -3,6 +3,7 @@ package repositorios
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/Andrez25/ahorraya/internal/modelos"
@@ -18,7 +19,7 @@ const sqlUltimoPrecio = `
         LIMIT 1
     ) pr ON TRUE`
 
-const sqlComparar = `
+const sqlUltimosComparar = `
 WITH ultimos AS (
     SELECT p.id, p.ean, p.nombre, p.url, p.imagen_url, p.cantidad, p.unidad_medida,
            t.codigo AS tienda_codigo, t.nombre AS tienda_nombre,
@@ -28,8 +29,145 @@ WITH ultimos AS (
     WHERE p.activo
       AND t.activa
       AND p.ean IS NOT NULL
-      AND unaccent(p.nombre) ILIKE ALL ($1::text[])
-)
+      AND %s
+)`
+
+var ordenesBusqueda = map[string]string{
+	"precio_asc":    "pr.precio ASC, p.id",
+	"precio_desc":   "pr.precio DESC, p.id",
+	"nombre":        "p.nombre ASC, p.id",
+	"precio_unidad": "(pr.precio / NULLIF(p.cantidad, 0)) ASC NULLS LAST, p.id",
+}
+
+type RepositorioCatalogo struct {
+	pool *pgxpool.Pool
+}
+
+func NuevoRepositorioCatalogo(pool *pgxpool.Pool) *RepositorioCatalogo {
+	return &RepositorioCatalogo{pool: pool}
+}
+
+// clausulaNombre arma "unaccent_inmutable(p.nombre) ILIKE $n AND ... " con un
+// parámetro por palabra en vez de "ILIKE ALL($1::text[])": Postgres no usa
+// índices GIN de trigramas para el operador ALL sobre un arreglo (comportamiento
+// documentado, no implementado por el planner), pero sí para condiciones ILIKE
+// individuales combinadas con AND, que puede resolver con un BitmapAnd sobre el
+// mismo índice.
+func clausulaNombre(patrones []string, desde int) (string, []any) {
+	condiciones := make([]string, len(patrones))
+	args := make([]any, len(patrones))
+	for i, patron := range patrones {
+		condiciones[i] = fmt.Sprintf("unaccent_inmutable(p.nombre) ILIKE $%d", desde+i)
+		args[i] = patron
+	}
+	return strings.Join(condiciones, " AND "), args
+}
+
+func (r *RepositorioCatalogo) BuscarProductos(ctx context.Context, filtro modelos.FiltroBusqueda) ([]modelos.ProductoPrecio, int64, error) {
+	orden, existe := ordenesBusqueda[filtro.Orden]
+	if !existe {
+		orden = ordenesBusqueda["precio_asc"]
+	}
+
+	clausula, argsPatrones := clausulaNombre(filtro.Patrones, 1)
+	nTienda := len(argsPatrones) + 1
+	nUnidad := len(argsPatrones) + 2
+	nLimite := len(argsPatrones) + 3
+	nDesplazamiento := len(argsPatrones) + 4
+
+	condiciones := fmt.Sprintf(`
+WHERE p.activo
+  AND t.activa
+  AND %s
+  AND ($%d::text = '' OR t.codigo = $%d::text)
+  AND ($%d::text = '' OR p.unidad_medida = $%d::text)`,
+		clausula, nTienda, nTienda, nUnidad, nUnidad)
+
+	argsFiltro := []any{filtro.Tienda, filtro.Unidad}
+	argsConteo := append(append([]any{}, argsPatrones...), argsFiltro...)
+
+	// El conteo total no necesita el último precio de cada producto, solo que
+	// exista alguno: una verificación EXISTS reutiliza el índice único
+	// (producto_id, fecha_captura) de "precios" sin tener que resolver el
+	// "ORDER BY fecha_captura DESC LIMIT 1" fila por fila. Se evita además el
+	// antipatrón COUNT(*) OVER(), que obliga a Postgres a materializar y
+	// ordenar TODO el resultado filtrado antes de aplicar LIMIT/OFFSET en la
+	// consulta principal.
+	conteo := `
+SELECT COUNT(*)
+FROM productos p
+JOIN tiendas t ON t.id = p.tienda_id` + condiciones + `
+  AND EXISTS (SELECT 1 FROM precios pr WHERE pr.producto_id = p.id)`
+
+	var total int64
+	if err := r.pool.QueryRow(ctx, conteo, argsConteo...).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("contar productos: %w", err)
+	}
+	if total == 0 {
+		return []modelos.ProductoPrecio{}, 0, nil
+	}
+
+	consulta := `
+SELECT p.id, p.nombre, p.marca, p.ean, p.url, p.imagen_url, t.codigo, t.nombre,
+       pr.precio, pr.precio_lista, pr.disponible, pr.fecha_captura,
+       p.cantidad, p.unidad_medida,
+       CASE WHEN p.cantidad > 0 THEN ROUND(pr.precio / p.cantidad)::bigint END
+FROM productos p
+JOIN tiendas t ON t.id = p.tienda_id` + sqlUltimoPrecio + condiciones + `
+ORDER BY ` + orden + fmt.Sprintf(`
+LIMIT $%d OFFSET $%d`, nLimite, nDesplazamiento)
+
+	args := append(append([]any{}, argsPatrones...), filtro.Tienda, filtro.Unidad, filtro.Limite, filtro.Desplazamiento)
+
+	filas, err := r.pool.Query(ctx, consulta, args...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("buscar productos: %w", err)
+	}
+	defer filas.Close()
+
+	productos := make([]modelos.ProductoPrecio, 0, filtro.Limite)
+	for filas.Next() {
+		var producto modelos.ProductoPrecio
+		var fecha time.Time
+		if err := filas.Scan(
+			&producto.ID, &producto.Nombre, &producto.Marca, &producto.EAN, &producto.URL, &producto.ImagenURL,
+			&producto.TiendaCodigo, &producto.TiendaNombre,
+			&producto.Precio, &producto.PrecioLista, &producto.Disponible, &fecha,
+			&producto.Cantidad, &producto.UnidadMedida, &producto.PrecioPorUnidad,
+		); err != nil {
+			return nil, 0, fmt.Errorf("leer producto: %w", err)
+		}
+		producto.Fecha = fecha.Format(time.DateOnly)
+		productos = append(productos, producto)
+	}
+
+	return productos, total, filas.Err()
+}
+
+func (r *RepositorioCatalogo) CompararProductos(ctx context.Context, filtro modelos.FiltroComparacion) ([]modelos.GrupoComparacion, int64, error) {
+	clausula, argsPatrones := clausulaNombre(filtro.Patrones, 1)
+	nMinimoTiendas := len(argsPatrones) + 1
+	nLimite := len(argsPatrones) + 2
+	nDesplazamiento := len(argsPatrones) + 3
+
+	conCTE := fmt.Sprintf(sqlUltimosComparar, clausula)
+
+	conteo := conCTE + fmt.Sprintf(`
+SELECT COUNT(*) FROM (
+    SELECT ean FROM ultimos GROUP BY ean HAVING COUNT(DISTINCT tienda_codigo) >= $%d
+) grupos`, nMinimoTiendas)
+
+	argsConteo := append(append([]any{}, argsPatrones...), filtro.MinimoTiendas)
+
+	var total int64
+	if err := r.pool.QueryRow(ctx, conteo, argsConteo...).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("contar comparación: %w", err)
+	}
+	if total == 0 {
+		return []modelos.GrupoComparacion{}, 0, nil
+	}
+
+	consulta := conCTE + fmt.Sprintf(`
 SELECT ean,
        MIN(nombre),
        MIN(imagen_url),
@@ -49,91 +187,27 @@ SELECT ean,
            'cantidad', cantidad,
            'unidad_medida', unidad_medida,
            'precio_por_unidad', CASE WHEN cantidad > 0 THEN ROUND(precio / cantidad)::bigint END
-       ) ORDER BY precio),
-       COUNT(*) OVER ()
+       ) ORDER BY precio)
 FROM ultimos
 GROUP BY ean
-HAVING COUNT(DISTINCT tienda_codigo) >= $2
+HAVING COUNT(DISTINCT tienda_codigo) >= $%d
 ORDER BY MAX(precio) - MIN(precio) DESC, ean
-LIMIT $3 OFFSET $4`
+LIMIT $%d OFFSET $%d`, nMinimoTiendas, nLimite, nDesplazamiento)
 
-var ordenesBusqueda = map[string]string{
-	"precio_asc":    "pr.precio ASC, p.id",
-	"precio_desc":   "pr.precio DESC, p.id",
-	"nombre":        "p.nombre ASC, p.id",
-	"precio_unidad": "(pr.precio / NULLIF(p.cantidad, 0)) ASC NULLS LAST, p.id",
-}
+	args := append(append([]any{}, argsPatrones...), filtro.MinimoTiendas, filtro.Limite, filtro.Desplazamiento)
 
-type RepositorioCatalogo struct {
-	pool *pgxpool.Pool
-}
-
-func NuevoRepositorioCatalogo(pool *pgxpool.Pool) *RepositorioCatalogo {
-	return &RepositorioCatalogo{pool: pool}
-}
-
-func (r *RepositorioCatalogo) BuscarProductos(ctx context.Context, filtro modelos.FiltroBusqueda) ([]modelos.ProductoPrecio, int64, error) {
-	orden, existe := ordenesBusqueda[filtro.Orden]
-	if !existe {
-		orden = ordenesBusqueda["precio_asc"]
-	}
-
-	consulta := `
-SELECT p.id, p.nombre, p.marca, p.ean, p.url, p.imagen_url, t.codigo, t.nombre,
-       pr.precio, pr.precio_lista, pr.disponible, pr.fecha_captura,
-       p.cantidad, p.unidad_medida,
-       CASE WHEN p.cantidad > 0 THEN ROUND(pr.precio / p.cantidad)::bigint END,
-       COUNT(*) OVER ()
-FROM productos p
-JOIN tiendas t ON t.id = p.tienda_id` + sqlUltimoPrecio + `
-WHERE p.activo
-  AND t.activa
-  AND unaccent(p.nombre) ILIKE ALL ($1::text[])
-  AND ($2::text = '' OR t.codigo = $2::text)
-  AND ($5::text = '' OR p.unidad_medida = $5::text)
-ORDER BY ` + orden + `
-LIMIT $3 OFFSET $4`
-
-	filas, err := r.pool.Query(ctx, consulta, filtro.Patrones, filtro.Tienda, filtro.Limite, filtro.Desplazamiento, filtro.Unidad)
-	if err != nil {
-		return nil, 0, fmt.Errorf("buscar productos: %w", err)
-	}
-	defer filas.Close()
-
-	productos := make([]modelos.ProductoPrecio, 0, filtro.Limite)
-	var total int64
-	for filas.Next() {
-		var producto modelos.ProductoPrecio
-		var fecha time.Time
-		if err := filas.Scan(
-			&producto.ID, &producto.Nombre, &producto.Marca, &producto.EAN, &producto.URL, &producto.ImagenURL,
-			&producto.TiendaCodigo, &producto.TiendaNombre,
-			&producto.Precio, &producto.PrecioLista, &producto.Disponible, &fecha,
-			&producto.Cantidad, &producto.UnidadMedida, &producto.PrecioPorUnidad, &total,
-		); err != nil {
-			return nil, 0, fmt.Errorf("leer producto: %w", err)
-		}
-		producto.Fecha = fecha.Format(time.DateOnly)
-		productos = append(productos, producto)
-	}
-
-	return productos, total, filas.Err()
-}
-
-func (r *RepositorioCatalogo) CompararProductos(ctx context.Context, filtro modelos.FiltroComparacion) ([]modelos.GrupoComparacion, int64, error) {
-	filas, err := r.pool.Query(ctx, sqlComparar, filtro.Patrones, filtro.MinimoTiendas, filtro.Limite, filtro.Desplazamiento)
+	filas, err := r.pool.Query(ctx, consulta, args...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("comparar productos: %w", err)
 	}
 	defer filas.Close()
 
 	grupos := make([]modelos.GrupoComparacion, 0, filtro.Limite)
-	var total int64
 	for filas.Next() {
 		var grupo modelos.GrupoComparacion
 		if err := filas.Scan(
 			&grupo.EAN, &grupo.Nombre, &grupo.ImagenURL, &grupo.PrecioMinimo, &grupo.PrecioMaximo,
-			&grupo.Tiendas, &grupo.Ofertas, &total,
+			&grupo.Tiendas, &grupo.Ofertas,
 		); err != nil {
 			return nil, 0, fmt.Errorf("leer grupo de comparación: %w", err)
 		}

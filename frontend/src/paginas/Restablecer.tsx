@@ -45,7 +45,7 @@ export default function Restablecer() {
 
   if (!token) {
     return (
-      <section className="max-w-md pt-10">
+      <section className="mx-auto max-w-md pt-10">
         <h1 className="text-4xl font-semibold tracking-tight">Enlace incompleto</h1>
         <p className="mt-4 text-lg text-tinta-suave">Este enlace no trae el código de recuperación. Pide uno nuevo.</p>
         <Link to="/recuperar" className="mt-8 boton">
@@ -57,7 +57,7 @@ export default function Restablecer() {
 
   if (listo) {
     return (
-      <section className="max-w-md pt-10">
+      <section className="mx-auto max-w-md pt-10">
         <h1 className="text-4xl font-semibold tracking-tight">Contraseña actualizada</h1>
         <p className="mt-4 text-lg" role="status">
           Ya puedes ingresar con tu contraseña nueva.
@@ -70,7 +70,7 @@ export default function Restablecer() {
   }
 
   return (
-    <section className="max-w-md pt-10">
+    <section className="mx-auto max-w-md pt-10">
       <h1 className="text-4xl font-semibold tracking-tight">Crea tu contraseña nueva</h1>
 
       <form onSubmit={enviar} noValidate className="mt-8 flex flex-col gap-5">

@@ -2,38 +2,42 @@ package middleware
 
 import (
 	"context"
+	"log/slog"
 	"math"
 	"net/http"
 	"strconv"
-	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"golang.org/x/time/rate"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-const expiracionVisitante = 10 * time.Minute
+const intervaloLimpieza = 10 * time.Minute
 
-type visitante struct {
-	limitador *rate.Limiter
-	ultimaVez time.Time
-}
-
+// LimitadorPeticiones implementa una cubeta de tokens (token bucket) respaldada
+// en Postgres (tabla limites_peticiones + función limitar_peticion, ver
+// migración 000017) en vez de un mapa en memoria. Esto hace que el límite por
+// IP sea efectivo incluso con varias réplicas de la API detrás de un balanceador:
+// un mapa en memoria por instancia permitiría N veces el límite configurado al
+// escalar horizontalmente a N réplicas.
 type LimitadorPeticiones struct {
-	mutex      sync.Mutex
-	visitantes map[string]*visitante
-	tasa       rate.Limit
-	rafaga     int
-	reintento  string
+	pool      *pgxpool.Pool
+	nombre    string
+	tasa      float64
+	capacidad float64
+	reintento string
+	registro  *slog.Logger
 }
 
-func NuevoLimitadorPeticiones(ctx context.Context, peticionesPorMinuto, rafaga int) *LimitadorPeticiones {
-	tasa := rate.Limit(float64(peticionesPorMinuto) / 60)
+func NuevoLimitadorPeticiones(ctx context.Context, pool *pgxpool.Pool, registro *slog.Logger, nombre string, peticionesPorMinuto, rafaga int) *LimitadorPeticiones {
+	tasa := float64(peticionesPorMinuto) / 60
 	limitador := &LimitadorPeticiones{
-		visitantes: make(map[string]*visitante),
-		tasa:       tasa,
-		rafaga:     rafaga,
-		reintento:  strconv.Itoa(int(math.Ceil(1 / float64(tasa)))),
+		pool:      pool,
+		nombre:    nombre,
+		tasa:      tasa,
+		capacidad: float64(rafaga),
+		reintento: strconv.Itoa(int(math.Ceil(1 / tasa))),
+		registro:  registro,
 	}
 	go limitador.limpiarPeriodicamente(ctx)
 	return limitador
@@ -41,9 +45,23 @@ func NuevoLimitadorPeticiones(ctx context.Context, peticionesPorMinuto, rafaga i
 
 func (l *LimitadorPeticiones) Middleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		limitador := l.obtener(c.ClientIP())
+		clave := l.nombre + ":" + c.ClientIP()
 
-		if !limitador.Allow() {
+		var permitido bool
+		var restantes float64
+		err := l.pool.QueryRow(c.Request.Context(),
+			`SELECT permitido, restantes FROM limitar_peticion($1, $2, $3)`,
+			clave, l.tasa, l.capacidad,
+		).Scan(&permitido, &restantes)
+		if err != nil {
+			// Si Postgres no responde, no se tumba la API entera por una
+			// dependencia del limitador: se deja pasar la petición y se registra.
+			l.registro.Error("no se pudo evaluar el límite de peticiones, se permite por defecto", "error", err)
+			c.Next()
+			return
+		}
+
+		if !permitido {
 			c.Header("Retry-After", l.reintento)
 			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{
 				"error": "demasiadas peticiones, intenta de nuevo en unos segundos",
@@ -51,27 +69,14 @@ func (l *LimitadorPeticiones) Middleware() gin.HandlerFunc {
 			return
 		}
 
-		c.Header("X-RateLimit-Limit", strconv.Itoa(l.rafaga))
-		c.Header("X-RateLimit-Remaining", strconv.Itoa(int(limitador.Tokens())))
+		c.Header("X-RateLimit-Limit", strconv.Itoa(int(l.capacidad)))
+		c.Header("X-RateLimit-Remaining", strconv.Itoa(int(restantes)))
 		c.Next()
 	}
 }
 
-func (l *LimitadorPeticiones) obtener(ip string) *rate.Limiter {
-	l.mutex.Lock()
-	defer l.mutex.Unlock()
-
-	registro, existe := l.visitantes[ip]
-	if !existe {
-		registro = &visitante{limitador: rate.NewLimiter(l.tasa, l.rafaga)}
-		l.visitantes[ip] = registro
-	}
-	registro.ultimaVez = time.Now()
-	return registro.limitador
-}
-
 func (l *LimitadorPeticiones) limpiarPeriodicamente(ctx context.Context) {
-	temporizador := time.NewTicker(time.Minute)
+	temporizador := time.NewTicker(intervaloLimpieza)
 	defer temporizador.Stop()
 
 	for {
@@ -79,13 +84,12 @@ func (l *LimitadorPeticiones) limpiarPeriodicamente(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-temporizador.C:
-			l.mutex.Lock()
-			for ip, registro := range l.visitantes {
-				if time.Since(registro.ultimaVez) > expiracionVisitante {
-					delete(l.visitantes, ip)
-				}
+			_, err := l.pool.Exec(ctx,
+				`DELETE FROM limites_peticiones WHERE actualizado_en < NOW() - make_interval(secs => $1)`,
+				intervaloLimpieza.Seconds())
+			if err != nil {
+				l.registro.Error("no se pudo limpiar la tabla de límite de peticiones", "error", err)
 			}
-			l.mutex.Unlock()
 		}
 	}
 }

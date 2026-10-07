@@ -13,7 +13,7 @@ export default function FilaFavorito({ favorito }: Props) {
   const nombre = tituloProducto(favorito.nombre)
 
   return (
-    <li className="flex items-center justify-between gap-3 tarjeta-fila">
+    <li className="flex flex-col gap-3 tarjeta-fila sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <a
           href={favorito.url}
@@ -43,8 +43,7 @@ export default function FilaFavorito({ favorito }: Props) {
         <AccionesProducto productoId={favorito.id} precio={favorito.precio} />
       </div>
 
-      
-      <div className="ml-auto shrink-0 text-right">
+      <div className="shrink-0 text-right sm:ml-auto">
         <p className="text-2xl font-semibold tabular-nums">{pesos(favorito.precio)}</p>
         {porUnidad !== null && unidad !== null && (
           <p className="text-sm tabular-nums text-tinta-suave">
