@@ -40,6 +40,11 @@ func responderError(ctx *gin.Context, registro *slog.Logger, err error) {
 
 func leerJSON(ctx *gin.Context, destino any) bool {
 	if err := ctx.ShouldBindJSON(destino); err != nil {
+		var excedido *http.MaxBytesError
+		if errors.As(err, &excedido) {
+			ctx.JSON(http.StatusRequestEntityTooLarge, gin.H{"error": "el cuerpo de la petición es demasiado grande"})
+			return false
+		}
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "el cuerpo de la petición debe ser un JSON válido"})
 		return false
 	}
