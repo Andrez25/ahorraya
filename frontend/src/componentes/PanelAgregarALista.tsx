@@ -119,7 +119,7 @@ export default function PanelAgregarALista({ productoId, alCerrar }: Props) {
 
         <button
           type="submit"
-          disabled={ocupado}
+          disabled={ocupado || listas.isPending}
           className="boton boton-sm"
         >
           {ocupado ? 'Agregando…' : 'Agregar'}
