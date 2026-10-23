@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/Andrez25/ahorraya/internal/modelos"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -58,38 +59,54 @@ func (r *RepositorioFavoritos) Listar(ctx context.Context, usuarioID int64, limi
 	favoritos := make([]modelos.Favorito, 0, limite)
 	var total int64
 	for filas.Next() {
-		var (
-			favorito    modelos.Favorito
-			fecha       time.Time
-			mejorID     *int64
-			mejorCodigo *string
-			mejorNombre *string
-			mejorPrecio *int64
-		)
-		if err := filas.Scan(
-			&favorito.ID, &favorito.Nombre, &favorito.Marca, &favorito.EAN, &favorito.URL, &favorito.ImagenURL,
-			&favorito.TiendaCodigo, &favorito.TiendaNombre,
-			&favorito.Precio, &favorito.PrecioLista, &favorito.Disponible, &fecha,
-			&favorito.AgregadoEn,
-			&mejorID, &mejorCodigo, &mejorNombre, &mejorPrecio,
-			&total,
-		); err != nil {
+		favorito, totalFila, err := escanearFavorito(filas)
+		if err != nil {
 			return nil, 0, fmt.Errorf("leer favorito: %w", err)
 		}
-
-		favorito.Fecha = fecha.Format(time.DateOnly)
-		if mejorID != nil && mejorCodigo != nil && mejorNombre != nil && mejorPrecio != nil {
-			favorito.MejorOferta = &modelos.MejorOferta{
-				ProductoID:   *mejorID,
-				TiendaCodigo: *mejorCodigo,
-				TiendaNombre: *mejorNombre,
-				Precio:       *mejorPrecio,
-			}
-		}
+		total = totalFila
 		favoritos = append(favoritos, favorito)
 	}
 
 	return favoritos, total, filas.Err()
+}
+
+type mejorOfertaNula struct {
+	productoID   *int64
+	tiendaCodigo *string
+	tiendaNombre *string
+	precio       *int64
+}
+
+func (m mejorOfertaNula) aModelo() *modelos.MejorOferta {
+	if m.productoID == nil || m.tiendaCodigo == nil || m.tiendaNombre == nil || m.precio == nil {
+		return nil
+	}
+	return &modelos.MejorOferta{
+		ProductoID:   *m.productoID,
+		TiendaCodigo: *m.tiendaCodigo,
+		TiendaNombre: *m.tiendaNombre,
+		Precio:       *m.precio,
+	}
+}
+
+func escanearFavorito(filas pgx.Rows) (modelos.Favorito, int64, error) {
+	var (
+		favorito modelos.Favorito
+		fecha    time.Time
+		mejor    mejorOfertaNula
+		total    int64
+	)
+	err := filas.Scan(
+		&favorito.ID, &favorito.Nombre, &favorito.Marca, &favorito.EAN, &favorito.URL, &favorito.ImagenURL,
+		&favorito.TiendaCodigo, &favorito.TiendaNombre,
+		&favorito.Precio, &favorito.PrecioLista, &favorito.Disponible, &fecha,
+		&favorito.AgregadoEn,
+		&mejor.productoID, &mejor.tiendaCodigo, &mejor.tiendaNombre, &mejor.precio,
+		&total,
+	)
+	favorito.Fecha = fecha.Format(time.DateOnly)
+	favorito.MejorOferta = mejor.aModelo()
+	return favorito, total, err
 }
 
 func (r *RepositorioFavoritos) Existe(ctx context.Context, usuarioID, productoID int64) (bool, error) {

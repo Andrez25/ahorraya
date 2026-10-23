@@ -10,35 +10,39 @@ import (
 
 	"github.com/Andrez25/ahorraya/internal/basedatos"
 	"github.com/Andrez25/ahorraya/internal/config"
-	"github.com/Andrez25/ahorraya/internal/medidas"
 	"github.com/Andrez25/ahorraya/internal/modelos"
 	"github.com/Andrez25/ahorraya/internal/repositorios"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-const tamanoLoteMedidas = 1000
+const (
+	tiempoMaximoTarea = 5 * time.Minute
+	conexionesMaximas = 2
+)
+
+var errAccionUnica = errors.New("usa solo una opción: -promover correo, -degradar correo o -recalcular-medidas")
+
+type opciones struct {
+	promover   string
+	degradar   string
+	recalcular bool
+}
 
 func main() {
-	promover := flag.String("promover", "", "correo del usuario que será administrador")
-	degradar := flag.String("degradar", "", "correo del administrador que volverá a ser usuario normal")
-	recalcular := flag.Bool("recalcular-medidas", false, "calcula la cantidad y unidad de medida de todos los productos")
+	var elegidas opciones
+	flag.StringVar(&elegidas.promover, "promover", "", "correo del usuario que será administrador")
+	flag.StringVar(&elegidas.degradar, "degradar", "", "correo del administrador que volverá a ser usuario normal")
+	flag.BoolVar(&elegidas.recalcular, "recalcular-medidas", false, "calcula la cantidad y unidad de medida de todos los productos")
 	flag.Parse()
 
-	if err := ejecutar(*promover, *degradar, *recalcular); err != nil {
+	if err := ejecutar(elegidas); err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
 }
 
-func ejecutar(promover, degradar string, recalcular bool) error {
-	acciones := 0
-	for _, activa := range []bool{promover != "", degradar != "", recalcular} {
-		if activa {
-			acciones++
-		}
-	}
-	if acciones != 1 {
-		return errors.New("usa solo una opción: -promover correo, -degradar correo o -recalcular-medidas")
+func ejecutar(elegidas opciones) error {
+	if elegidas.cantidadAcciones() != 1 {
+		return errAccionUnica
 	}
 
 	cfg, err := config.Cargar()
@@ -46,29 +50,39 @@ func ejecutar(promover, degradar string, recalcular bool) error {
 		return err
 	}
 
-	ctx, cancelar := context.WithTimeout(context.Background(), 5*time.Minute)
+	ctx, cancelar := context.WithTimeout(context.Background(), tiempoMaximoTarea)
 	defer cancelar()
 
-	pool, err := basedatos.Conectar(ctx, cfg.URLBaseDatos, 2)
+	pool, err := basedatos.Conectar(ctx, cfg.URLBaseDatos, conexionesMaximas)
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
 
 	repositorio := repositorios.NuevoRepositorioAdmin(pool)
-	if recalcular {
+	if elegidas.recalcular {
 		return recalcularMedidas(ctx, repositorio)
 	}
-	return cambiarRol(ctx, pool, promover, degradar)
+	return cambiarRol(ctx, repositorio, elegidas)
 }
 
-func cambiarRol(ctx context.Context, pool *pgxpool.Pool, promover, degradar string) error {
-	correo, rol := promover, modelos.RolAdministrador
-	if degradar != "" {
-		correo, rol = degradar, modelos.RolUsuario
+func (o opciones) cantidadAcciones() int {
+	cantidad := 0
+	for _, activa := range []bool{o.promover != "", o.degradar != "", o.recalcular} {
+		if activa {
+			cantidad++
+		}
+	}
+	return cantidad
+}
+
+func cambiarRol(ctx context.Context, repositorio *repositorios.RepositorioAdmin, elegidas opciones) error {
+	correo, rol := elegidas.promover, modelos.RolAdministrador
+	if elegidas.degradar != "" {
+		correo, rol = elegidas.degradar, modelos.RolUsuario
 	}
 
-	usuario, err := repositorios.NuevoRepositorioAdmin(pool).CambiarRolPorCorreo(ctx, correo, rol)
+	usuario, err := repositorio.CambiarRolPorCorreo(ctx, correo, rol)
 	if errors.Is(err, modelos.ErrRegistroNoEncontrado) {
 		return fmt.Errorf("no existe un usuario con el correo %s", correo)
 	}
@@ -77,59 +91,5 @@ func cambiarRol(ctx context.Context, pool *pgxpool.Pool, promover, degradar stri
 	}
 
 	fmt.Printf("listo: %s (%s) ahora tiene el rol %q\n", usuario.Nombre, usuario.Correo, usuario.Rol)
-	return nil
-}
-
-func recalcularMedidas(ctx context.Context, repositorio *repositorios.RepositorioAdmin) error {
-	productos, err := repositorio.NombresProductos(ctx)
-	if err != nil {
-		return err
-	}
-
-	var (
-		ids        []int64
-		cantidades []float64
-		unidades   []string
-		porUnidad  = map[string]int{}
-	)
-
-	guardar := func() error {
-		if err := repositorio.GuardarMedidas(ctx, ids, cantidades, unidades); err != nil {
-			return err
-		}
-		ids, cantidades, unidades = ids[:0], cantidades[:0], unidades[:0]
-		return nil
-	}
-
-	for _, producto := range productos {
-		medida, encontrada := medidas.Extraer(producto.Nombre)
-		if !encontrada {
-			continue
-		}
-		ids = append(ids, producto.ID)
-		cantidades = append(cantidades, medida.Cantidad)
-		unidades = append(unidades, medida.Unidad)
-		porUnidad[medida.Unidad]++
-
-		if len(ids) >= tamanoLoteMedidas {
-			if err := guardar(); err != nil {
-				return err
-			}
-		}
-	}
-	if err := guardar(); err != nil {
-		return err
-	}
-
-	conMedida := porUnidad[medidas.Kilo] + porUnidad[medidas.Litro] + porUnidad[medidas.Unidad]
-	porcentaje := 0.0
-	if len(productos) > 0 {
-		porcentaje = float64(conMedida) * 100 / float64(len(productos))
-	}
-
-	fmt.Printf("productos revisados: %d\n", len(productos))
-	fmt.Printf("con medida: %d (%.1f%%) -> kilos: %d, litros: %d, unidades: %d\n",
-		conMedida, porcentaje, porUnidad[medidas.Kilo], porUnidad[medidas.Litro], porUnidad[medidas.Unidad])
-	fmt.Printf("sin medida en el nombre: %d\n", len(productos)-conMedida)
 	return nil
 }

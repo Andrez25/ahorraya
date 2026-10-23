@@ -139,46 +139,51 @@ type ofertaVTEX struct {
 
 func (p productoVTEX) convertir(urlBase string) []scraping.ProductoExtraido {
 	extraidos := make([]scraping.ProductoExtraido, 0, len(p.Items))
-
-	enlace := p.Link
-	if enlace == "" && p.LinkText != "" {
-		enlace = urlBase + "/" + p.LinkText + "/p"
-	}
+	enlace := p.enlace(urlBase)
 
 	for _, item := range p.Items {
 		vendedor, existe := item.vendedorPrincipal()
 		if !existe || vendedor.CommertialOffer.Price <= 0 || item.ItemID == "" {
 			continue
 		}
-
-		nombre := strings.TrimSpace(item.NameComplete)
-		if nombre == "" {
-			nombre = strings.TrimSpace(p.ProductName)
-		}
-
-		extraido := scraping.ProductoExtraido{
-			SkuExterno:  item.ItemID,
-			EAN:         strings.TrimSpace(item.EAN),
-			Nombre:      nombre,
-			Marca:       strings.TrimSpace(p.Brand),
-			Categoria:   categoriaPrincipal(p.Categories),
-			URL:         enlace,
-			Precio:      aPesos(vendedor.CommertialOffer.Price),
-			PrecioLista: aPesos(vendedor.CommertialOffer.ListPrice),
-			Disponible:  vendedor.CommertialOffer.IsAvailable,
-		}
-		if len(item.Images) > 0 {
-			extraido.ImagenURL = item.Images[0].ImageURL
-		}
-		if medida, encontrada := medidas.Extraer(nombre); encontrada {
-			extraido.Cantidad = medida.Cantidad
-			extraido.Unidad = medida.Unidad
-		}
-
-		extraidos = append(extraidos, extraido)
+		extraidos = append(extraidos, p.convertirItem(item, vendedor, enlace))
 	}
 
 	return extraidos
+}
+
+func (p productoVTEX) enlace(urlBase string) string {
+	if p.Link == "" && p.LinkText != "" {
+		return urlBase + "/" + p.LinkText + "/p"
+	}
+	return p.Link
+}
+
+func (p productoVTEX) convertirItem(item itemVTEX, vendedor vendedorVTEX, enlace string) scraping.ProductoExtraido {
+	nombre := strings.TrimSpace(item.NameComplete)
+	if nombre == "" {
+		nombre = strings.TrimSpace(p.ProductName)
+	}
+
+	extraido := scraping.ProductoExtraido{
+		SkuExterno:  item.ItemID,
+		EAN:         strings.TrimSpace(item.EAN),
+		Nombre:      nombre,
+		Marca:       strings.TrimSpace(p.Brand),
+		Categoria:   categoriaPrincipal(p.Categories),
+		URL:         enlace,
+		Precio:      aPesos(vendedor.CommertialOffer.Price),
+		PrecioLista: aPesos(vendedor.CommertialOffer.ListPrice),
+		Disponible:  vendedor.CommertialOffer.IsAvailable,
+	}
+	if len(item.Images) > 0 {
+		extraido.ImagenURL = item.Images[0].ImageURL
+	}
+	if medida, encontrada := medidas.Extraer(nombre); encontrada {
+		extraido.Cantidad = medida.Cantidad
+		extraido.Unidad = medida.Unidad
+	}
+	return extraido
 }
 
 func (i itemVTEX) vendedorPrincipal() (vendedorVTEX, bool) {

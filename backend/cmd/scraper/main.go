@@ -2,13 +2,11 @@ package main
 
 import (
 	"context"
-	"errors"
 	"flag"
 	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
-	"sync"
 	"syscall"
 	"time"
 	_ "time/tzdata"
@@ -23,11 +21,16 @@ import (
 	"github.com/Andrez25/ahorraya/internal/scraping/vtex"
 	"github.com/Andrez25/ahorraya/internal/servicios"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/robfig/cron/v3"
+)
+
+const (
+	modoUnico      = "unico"
+	modoProgramado = "programado"
+	plataformaVTEX = "vtex"
 )
 
 func main() {
-	modo := flag.String("modo", "unico", "unico | programado")
+	modo := flag.String("modo", modoUnico, modoUnico+" | "+modoProgramado)
 	flag.Parse()
 
 	if err := ejecutar(*modo); err != nil {
@@ -59,133 +62,96 @@ func ejecutar(modo string) error {
 	}
 	defer pool.Close()
 
-	enviador, err := correo.NuevoEnviador(correo.ConfigSMTP(cfg.SMTP), registro)
+	ciclo, err := nuevoCiclo(cfg, pool, registro, zona)
 	if err != nil {
 		return err
 	}
-	alertas := servicios.NuevoServicioAlertas(repositorios.NuevoRepositorioAlertas(pool), enviador, registro)
-
-	ciclo := func(ctx context.Context) error {
-		servicio, err := construirServicio(ctx, cfg, pool, registro, zona)
-		if err != nil {
-			return err
-		}
-		errScraping := servicio.EjecutarTodo(ctx)
-		if err := alertas.NotificarBajadas(ctx); err != nil {
-			registro.Error("falló la revisión de alertas de precio", "error", err)
-		}
-		return errScraping
-	}
 
 	switch modo {
-	case "unico":
-		return ciclo(ctx)
-	case "programado":
-		return programar(ctx, cfg.Scraping.Horario, zona, ciclo, repositorios.NuevoRepositorioAdmin(pool), registro)
+	case modoUnico:
+		return ciclo.ejecutar(ctx)
+	case modoProgramado:
+		planificador := &planificadorScraper{
+			ciclo:       ciclo,
+			solicitudes: repositorios.NuevoRepositorioAdmin(pool),
+			registro:    registro,
+		}
+		return planificador.iniciar(ctx, cfg.Scraping.Horario, zona)
 	default:
-		return fmt.Errorf("modo inválido %q: use unico o programado", modo)
+		return fmt.Errorf("modo inválido %q: use %s o %s", modo, modoUnico, modoProgramado)
 	}
 }
 
-func construirServicio(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, registro *slog.Logger, zona *time.Location) (*servicios.ServicioScraping, error) {
-	repositorio := repositorios.NuevoRepositorioScraping(pool)
+type cicloScraping struct {
+	cfg      *config.Config
+	pool     *pgxpool.Pool
+	registro *slog.Logger
+	zona     *time.Location
+	alertas  *servicios.ServicioAlertas
+}
+
+func nuevoCiclo(cfg *config.Config, pool *pgxpool.Pool, registro *slog.Logger, zona *time.Location) (*cicloScraping, error) {
+	enviador, err := correo.NuevoEnviador(correo.ConfigSMTP(cfg.SMTP), registro)
+	if err != nil {
+		return nil, err
+	}
+	return &cicloScraping{
+		cfg:      cfg,
+		pool:     pool,
+		registro: registro,
+		zona:     zona,
+		alertas:  servicios.NuevoServicioAlertas(repositorios.NuevoRepositorioAlertas(pool), enviador, registro),
+	}, nil
+}
+
+func (c *cicloScraping) ejecutar(ctx context.Context) error {
+	servicio, err := c.construirServicio(ctx)
+	if err != nil {
+		return err
+	}
+
+	errScraping := servicio.EjecutarTodo(ctx)
+	if err := c.alertas.NotificarBajadas(ctx); err != nil {
+		c.registro.Error("falló la revisión de alertas de precio", "error", err)
+	}
+	return errScraping
+}
+
+func (c *cicloScraping) construirServicio(ctx context.Context) (*servicios.ServicioScraping, error) {
+	repositorio := repositorios.NuevoRepositorioScraping(c.pool)
 
 	tiendas, err := repositorio.TiendasActivas(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	proveedores := make([]scraping.Proveedor, 0, len(tiendas))
-	for _, tienda := range tiendas {
-		pausa := cfg.Scraping.Pausa
-		if tienda.PausaMs > 0 {
-			pausa = time.Duration(tienda.PausaMs) * time.Millisecond
-		}
-		cliente := scraping.NuevoClienteHTTP(cfg.Scraping.Agente, pausa)
-		switch tienda.Plataforma {
-		case "vtex":
-			proveedores = append(proveedores, vtex.Nuevo(tienda.Codigo, tienda.URLBase, tienda.CategoriaRaiz, tienda.Excluidas, cliente))
-		default:
-			registro.Warn("tienda sin plataforma compatible, se omite", "tienda", tienda.Codigo, "plataforma", tienda.Plataforma)
-		}
-	}
-
 	opciones := servicios.OpcionesScraping{
-		Zona:             zona,
-		TiempoMaximo:     cfg.Scraping.TiempoMaximo,
-		LimitePorTermino: cfg.Scraping.LimitePorTermino,
-		TamanoLote:       cfg.Scraping.TamanoLote,
-		UmbralCorte:      cfg.Scraping.UmbralCorte,
-		DiasRetencion:    cfg.Scraping.DiasRetencion,
+		Zona:             c.zona,
+		TiempoMaximo:     c.cfg.Scraping.TiempoMaximo,
+		LimitePorTermino: c.cfg.Scraping.LimitePorTermino,
+		TamanoLote:       c.cfg.Scraping.TamanoLote,
+		UmbralCorte:      c.cfg.Scraping.UmbralCorte,
+		DiasRetencion:    c.cfg.Scraping.DiasRetencion,
 	}
-
-	return servicios.NuevoServicioScraping(repositorio, registro, opciones, proveedores...), nil
+	return servicios.NuevoServicioScraping(repositorio, c.registro, opciones, c.construirProveedores(tiendas)...), nil
 }
 
-func programar(ctx context.Context, horario string, zona *time.Location, ciclo func(context.Context) error,
-	solicitudes *repositorios.RepositorioAdmin, registro *slog.Logger) error {
-
-	if cerradas, err := solicitudes.CerrarSolicitudesInterrumpidas(ctx); err != nil {
-		return err
-	} else if cerradas > 0 {
-		registro.Warn("se cerraron solicitudes manuales que quedaron interrumpidas", "cantidad", cerradas)
+func (c *cicloScraping) construirProveedores(tiendas []modelos.Tienda) []scraping.Proveedor {
+	proveedores := make([]scraping.Proveedor, 0, len(tiendas))
+	for _, tienda := range tiendas {
+		if tienda.Plataforma != plataformaVTEX {
+			c.registro.Warn("tienda sin plataforma compatible, se omite", "tienda", tienda.Codigo, "plataforma", tienda.Plataforma)
+			continue
+		}
+		cliente := scraping.NuevoClienteHTTP(c.cfg.Scraping.Agente, c.pausaDe(tienda))
+		proveedores = append(proveedores, vtex.Nuevo(tienda.Codigo, tienda.URLBase, tienda.CategoriaRaiz, tienda.Excluidas, cliente))
 	}
+	return proveedores
+}
 
-	var enCurso sync.Mutex
-
-	planificador := cron.New(
-		cron.WithLocation(zona),
-		cron.WithChain(cron.SkipIfStillRunning(cron.DiscardLogger)),
-	)
-
-	_, err := planificador.AddFunc(horario, func() {
-		if !enCurso.TryLock() {
-			registro.Warn("ya hay una actualización de precios en curso, se omite la programada")
-			return
-		}
-		defer enCurso.Unlock()
-
-		if err := ciclo(ctx); err != nil {
-			registro.Error("scraping programado con errores", "error", err)
-		}
-	})
-	if err != nil {
-		return fmt.Errorf("horario inválido %q: %w", horario, err)
+func (c *cicloScraping) pausaDe(tienda modelos.Tienda) time.Duration {
+	if tienda.PausaMs > 0 {
+		return time.Duration(tienda.PausaMs) * time.Millisecond
 	}
-
-	_, err = planificador.AddFunc("@every 1m", func() {
-		if !enCurso.TryLock() {
-			return
-		}
-		defer enCurso.Unlock()
-
-		id, err := solicitudes.TomarSolicitudPendiente(ctx)
-		if errors.Is(err, modelos.ErrRegistroNoEncontrado) {
-			return
-		}
-		if err != nil {
-			registro.Error("no se pudo revisar las solicitudes manuales", "error", err)
-			return
-		}
-
-		registro.Info("iniciando actualización manual solicitada por un administrador", "solicitud_id", id)
-		errCiclo := ciclo(ctx)
-
-		ctxFinal, cancelar := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
-		defer cancelar()
-		if err := solicitudes.FinalizarSolicitudScraping(ctxFinal, id, errCiclo); err != nil {
-			registro.Error("no se pudo cerrar la solicitud manual", "solicitud_id", id, "error", err)
-		}
-	})
-	if err != nil {
-		return err
-	}
-
-	planificador.Start()
-	registro.Info("scraper en modo programado", "horario", horario, "zona", zona.String())
-
-	<-ctx.Done()
-	registro.Info("deteniendo planificador")
-	<-planificador.Stop().Done()
-	return nil
+	return c.cfg.Scraping.Pausa
 }

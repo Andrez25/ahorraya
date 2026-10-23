@@ -14,12 +14,6 @@ import (
 
 const intervaloLimpieza = 10 * time.Minute
 
-// LimitadorPeticiones implementa una cubeta de tokens (token bucket) respaldada
-// en Postgres (tabla limites_peticiones + función limitar_peticion, ver
-// migración 000017) en vez de un mapa en memoria. Esto hace que el límite por
-// IP sea efectivo incluso con varias réplicas de la API detrás de un balanceador:
-// un mapa en memoria por instancia permitiría N veces el límite configurado al
-// escalar horizontalmente a N réplicas.
 type LimitadorPeticiones struct {
 	pool      *pgxpool.Pool
 	nombre    string
@@ -45,27 +39,13 @@ func NuevoLimitadorPeticiones(ctx context.Context, pool *pgxpool.Pool, registro 
 
 func (l *LimitadorPeticiones) Middleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		clave := l.nombre + ":" + c.ClientIP()
-
-		var permitido bool
-		var restantes float64
-		err := l.pool.QueryRow(c.Request.Context(),
-			`SELECT permitido, restantes FROM limitar_peticion($1, $2, $3)`,
-			clave, l.tasa, l.capacidad,
-		).Scan(&permitido, &restantes)
+		permitido, restantes, err := l.consumirCubeta(c.Request.Context(), l.nombre+":"+c.ClientIP())
 		if err != nil {
-			// Si Postgres no responde, no se tumba la API entera por una
-			// dependencia del limitador: se deja pasar la petición y se registra.
-			l.registro.Error("no se pudo evaluar el límite de peticiones, se permite por defecto", "error", err)
-			c.Next()
+			l.permitirSinLimite(c, err)
 			return
 		}
-
 		if !permitido {
-			c.Header("Retry-After", l.reintento)
-			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{
-				"error": "demasiadas peticiones, intenta de nuevo en unos segundos",
-			})
+			l.rechazar(c)
 			return
 		}
 
@@ -73,6 +53,28 @@ func (l *LimitadorPeticiones) Middleware() gin.HandlerFunc {
 		c.Header("X-RateLimit-Remaining", strconv.Itoa(int(restantes)))
 		c.Next()
 	}
+}
+
+func (l *LimitadorPeticiones) consumirCubeta(ctx context.Context, clave string) (bool, float64, error) {
+	var permitido bool
+	var restantes float64
+	err := l.pool.QueryRow(ctx,
+		`SELECT permitido, restantes FROM limitar_peticion($1, $2, $3)`,
+		clave, l.tasa, l.capacidad,
+	).Scan(&permitido, &restantes)
+	return permitido, restantes, err
+}
+
+func (l *LimitadorPeticiones) permitirSinLimite(c *gin.Context, err error) {
+	l.registro.Error("no se pudo evaluar el límite de peticiones, se permite por defecto", "error", err)
+	c.Next()
+}
+
+func (l *LimitadorPeticiones) rechazar(c *gin.Context) {
+	c.Header("Retry-After", l.reintento)
+	c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{
+		"error": "demasiadas peticiones, intenta de nuevo en unos segundos",
+	})
 }
 
 func (l *LimitadorPeticiones) limpiarPeriodicamente(ctx context.Context) {

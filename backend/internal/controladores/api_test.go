@@ -83,7 +83,7 @@ func nuevaAPI(t *testing.T) *api {
 	ctx, cancelar := context.WithCancel(context.Background())
 	t.Cleanup(cancelar)
 
-	enrutador := rutas.Configurar(rutas.Dependencias{
+	enrutador, err := rutas.Configurar(rutas.Dependencias{
 		Registro:      registro,
 		OrigenesCORS:  []string{"http://localhost:5173"},
 		Limitador:     middleware.NuevoLimitadorPeticiones(ctx, pool, registro, "general", 6000, 1000),
@@ -103,6 +103,9 @@ func nuevaAPI(t *testing.T) *api {
 		Admin: controladores.NuevoControladorAdmin(servicios.NuevoServicioAdmin(admin), registro),
 		Roles: admin,
 	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	return &api{t: t, enrutador: enrutador, correos: correos}
 }
 

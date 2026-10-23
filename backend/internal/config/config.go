@@ -2,6 +2,8 @@ package config
 
 import (
 	"errors"
+	"fmt"
+	"io/fs"
 	"os"
 	"strconv"
 	"strings"
@@ -52,7 +54,9 @@ type ConfigScraping struct {
 }
 
 func Cargar() (*Config, error) {
-	_ = godotenv.Load()
+	if err := godotenv.Load(); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("leer el archivo .env: %w", err)
+	}
 
 	cfg := &Config{
 		Entorno:         obtener("ENTORNO", "desarrollo"),

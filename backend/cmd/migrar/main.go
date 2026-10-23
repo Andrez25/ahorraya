@@ -55,7 +55,10 @@ func ejecutar(direccion string) error {
 		return err
 	}
 
-	version, sucia, _ := migrador.Version()
+	version, sucia, err := migrador.Version()
+	if err != nil && !errors.Is(err, migrate.ErrNilVersion) {
+		return fmt.Errorf("no se pudo leer la versión aplicada: %w", err)
+	}
 	slog.Info("migraciones aplicadas", "version", version, "sucia", sucia)
 	return nil
 }

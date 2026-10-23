@@ -20,6 +20,14 @@ import (
 	"github.com/Andrez25/ahorraya/internal/rutas"
 	"github.com/Andrez25/ahorraya/internal/seguridad"
 	"github.com/Andrez25/ahorraya/internal/servicios"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+const (
+	tiempoLecturaCabeceras = 5 * time.Second
+	tiempoInactividad      = 60 * time.Second
+	tiempoApagado          = 10 * time.Second
+	tamanoMaximoCabeceras  = 1 << 20
 )
 
 func main() {
@@ -47,26 +55,42 @@ func ejecutar() error {
 	}
 	defer pool.Close()
 
-	gestorTokens, err := seguridad.NuevoGestorTokens(cfg.JWTSecreto, cfg.DuracionAcceso, cfg.DuracionSesion)
+	dependencias, err := construirDependencias(ctx, cfg, pool, registro)
+	if err != nil {
+		return err
+	}
+	enrutador, err := rutas.Configurar(dependencias)
 	if err != nil {
 		return err
 	}
 
+	return servir(ctx, nuevoServidor(cfg, enrutador), cfg, registro)
+}
+
+func construirDependencias(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, registro *slog.Logger) (rutas.Dependencias, error) {
+	gestorTokens, err := seguridad.NuevoGestorTokens(cfg.JWTSecreto, cfg.DuracionAcceso, cfg.DuracionSesion)
+	if err != nil {
+		return rutas.Dependencias{}, err
+	}
 	enviador, err := correo.NuevoEnviador(correo.ConfigSMTP(cfg.SMTP), registro)
 	if err != nil {
-		return err
+		return rutas.Dependencias{}, err
 	}
+
 	repositorioUsuarios := repositorios.NuevoRepositorioUsuarios(pool)
 	repositorioAdmin := repositorios.NuevoRepositorioAdmin(pool)
 
-	servicioCatalogo := servicios.NuevoServicioCatalogo(repositorios.NuevoRepositorioCatalogo(pool))
-	servicioAutenticacion, err := servicios.NuevoServicioAutenticacion(
-		repositorioUsuarios, gestorTokens, registro)
+	servicioAutenticacion, err := servicios.NuevoServicioAutenticacion(repositorioUsuarios, gestorTokens, registro)
 	if err != nil {
-		return err
+		return rutas.Dependencias{}, err
 	}
+	servicioCatalogo := servicios.NuevoServicioCatalogo(repositorios.NuevoRepositorioCatalogo(pool))
+	servicioFavoritos := servicios.NuevoServicioFavoritos(repositorios.NuevoRepositorioFavoritos(pool))
+	servicioListas := servicios.NuevoServicioListas(repositorios.NuevoRepositorioListas(pool))
+	servicioRecuperacion := servicios.NuevoServicioRecuperacion(repositorioUsuarios, enviador, cfg.URLFrontend, registro)
+	servicioAlertas := servicios.NuevoServicioAlertas(repositorios.NuevoRepositorioAlertas(pool), enviador, registro)
 
-	enrutador := rutas.Configurar(rutas.Dependencias{
+	return rutas.Dependencias{
 		Registro:      registro,
 		EsProduccion:  cfg.EsProduccion(),
 		OrigenesCORS:  cfg.OrigenesCORS,
@@ -77,28 +101,28 @@ func ejecutar() error {
 		Salud:         controladores.NuevoControladorSalud(pool),
 		Catalogo:      controladores.NuevoControladorCatalogo(servicioCatalogo, registro),
 		Autenticacion: controladores.NuevoControladorAutenticacion(servicioAutenticacion, registro),
-		Favoritos: controladores.NuevoControladorFavoritos(
-			servicios.NuevoServicioFavoritos(repositorios.NuevoRepositorioFavoritos(pool)), registro),
-		Listas: controladores.NuevoControladorListas(
-			servicios.NuevoServicioListas(repositorios.NuevoRepositorioListas(pool)), registro),
-		Recuperacion: controladores.NuevoControladorRecuperacion(
-			servicios.NuevoServicioRecuperacion(repositorioUsuarios, enviador, cfg.URLFrontend, registro), registro),
-		Alertas: controladores.NuevoControladorAlertas(
-			servicios.NuevoServicioAlertas(repositorios.NuevoRepositorioAlertas(pool), enviador, registro), registro),
-		Admin: controladores.NuevoControladorAdmin(servicios.NuevoServicioAdmin(repositorioAdmin), registro),
-		Roles: repositorioAdmin,
-	})
+		Favoritos:     controladores.NuevoControladorFavoritos(servicioFavoritos, registro),
+		Listas:        controladores.NuevoControladorListas(servicioListas, registro),
+		Recuperacion:  controladores.NuevoControladorRecuperacion(servicioRecuperacion, registro),
+		Alertas:       controladores.NuevoControladorAlertas(servicioAlertas, registro),
+		Admin:         controladores.NuevoControladorAdmin(servicios.NuevoServicioAdmin(repositorioAdmin), registro),
+		Roles:         repositorioAdmin,
+	}, nil
+}
 
-	servidor := &http.Server{
+func nuevoServidor(cfg *config.Config, manejador http.Handler) *http.Server {
+	return &http.Server{
 		Addr:              ":" + cfg.Puerto,
-		Handler:           enrutador,
-		ReadHeaderTimeout: 5 * time.Second,
+		Handler:           manejador,
+		ReadHeaderTimeout: tiempoLecturaCabeceras,
 		ReadTimeout:       cfg.TiempoLectura,
 		WriteTimeout:      cfg.TiempoEscritura,
-		IdleTimeout:       60 * time.Second,
-		MaxHeaderBytes:    1 << 20,
+		IdleTimeout:       tiempoInactividad,
+		MaxHeaderBytes:    tamanoMaximoCabeceras,
 	}
+}
 
+func servir(ctx context.Context, servidor *http.Server, cfg *config.Config, registro *slog.Logger) error {
 	errores := make(chan error, 1)
 	go func() {
 		registro.Info("servidor iniciado", "puerto", cfg.Puerto, "entorno", cfg.Entorno)
@@ -114,7 +138,7 @@ func ejecutar() error {
 	}
 
 	registro.Info("apagando servidor de forma ordenada")
-	ctxApagado, cancelar := context.WithTimeout(context.Background(), 10*time.Second)
+	ctxApagado, cancelar := context.WithTimeout(context.Background(), tiempoApagado)
 	defer cancelar()
 
 	return servidor.Shutdown(ctxApagado)
