@@ -6,6 +6,8 @@ export const LONGITUD_MAXIMA_CONTRASENA = 128
 export const LONGITUD_MAXIMA_NOMBRE_LISTA = 100
 export const CANTIDAD_MINIMA = 1
 export const CANTIDAD_MAXIMA = 99
+export const LONGITUD_MINIMA_TERMINO = 2
+export const LONGITUD_MAXIMA_TERMINO = 100
 
 export const AYUDA_CONTRASENA = `Mínimo ${LONGITUD_MINIMA_CONTRASENA} caracteres, con al menos una letra y un número.`
 
@@ -65,4 +67,12 @@ export function esCantidadValida(cantidad: number): boolean {
 export function destinoSeguro(destino: unknown, porDefecto: string): string {
   if (typeof destino === 'string' && destino.startsWith('/') && !destino.startsWith('//')) return destino
   return porDefecto
+}
+
+export function validarTermino(termino: string): string | null {
+  const largo = contarCaracteres(normalizarEspacios(termino))
+  if (largo < LONGITUD_MINIMA_TERMINO || largo > LONGITUD_MAXIMA_TERMINO) {
+    return `Entre ${LONGITUD_MINIMA_TERMINO} y ${LONGITUD_MAXIMA_TERMINO} caracteres.`
+  }
+  return null
 }

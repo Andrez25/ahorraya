@@ -13,6 +13,10 @@ import type {
   UsuarioAdmin,
 } from './tipos'
 
+const TAMANO_PAGINA_ADMIN = 10
+const INTERVALO_REVISION_SCRAPING_MS = 4000
+export const ESTADOS_SCRAPING_ACTIVOS = new Set(['pendiente', 'en_curso'])
+
 function invalidar(cliente: QueryClient, ...claves: string[]) {
   return Promise.all(claves.map((clave) => cliente.invalidateQueries({ queryKey: ['admin', clave] })))
 }
@@ -87,7 +91,7 @@ export function useEjecuciones(tienda: string, pagina: number) {
     queryKey: ['admin', 'ejecuciones', tienda, pagina],
     queryFn: () =>
       solicitar<Pagina<Ejecucion>>('/admin/ejecuciones', {
-        parametros: { tienda, pagina, tamano: 10 },
+        parametros: { tienda, pagina, tamano: TAMANO_PAGINA_ADMIN },
         autenticado: true,
       }),
     placeholderData: keepPreviousData,
@@ -99,8 +103,8 @@ export function useSolicitudesScraping() {
     queryKey: ['admin', 'scraping'],
     queryFn: () => solicitar<Datos<SolicitudScraping[]>>('/admin/scraping', { autenticado: true }),
     refetchInterval: (consulta) => {
-      const hayActiva = consulta.state.data?.datos.some((s) => s.estado === 'pendiente' || s.estado === 'en_curso')
-      return hayActiva ? 4000 : false
+      const hayActiva = consulta.state.data?.datos.some((solicitud) => ESTADOS_SCRAPING_ACTIVOS.has(solicitud.estado))
+      return hayActiva ? INTERVALO_REVISION_SCRAPING_MS : false
     },
   })
 }
@@ -120,7 +124,7 @@ export function useUsuariosAdmin(q: string, pagina: number) {
   return useQuery({
     queryKey: ['admin', 'usuarios', q, pagina],
     queryFn: () =>
-      solicitar<Pagina<UsuarioAdmin>>('/admin/usuarios', { parametros: { q, pagina, tamano: 10 }, autenticado: true }),
+      solicitar<Pagina<UsuarioAdmin>>('/admin/usuarios', { parametros: { q, pagina, tamano: TAMANO_PAGINA_ADMIN }, autenticado: true }),
     placeholderData: keepPreviousData,
   })
 }

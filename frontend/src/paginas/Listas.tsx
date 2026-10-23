@@ -5,6 +5,7 @@ import { useCrearLista, useListas } from '../api/cuenta'
 import AvisoError from '../componentes/AvisoError'
 import Campo from '../componentes/Campo'
 import { mensajeDeError } from '../lib/errores'
+import { LONGITUD_MAXIMA_NOMBRE_LISTA, normalizarEspacios, validarNombreLista } from '../lib/validacion'
 
 const formatoFecha = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -17,22 +18,19 @@ export default function Listas() {
 
   const datos = listas.data?.datos ?? []
 
-  async function enviar(evento: FormEvent<HTMLFormElement>) {
+  function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
-    const limpio = nombre.trim().replace(/\s+/g, ' ')
-    if (limpio.length < 1 || limpio.length > 100) {
-      setErrorNombre('Escribe un nombre de hasta 100 caracteres.')
-      return
-    }
-    setErrorNombre(null)
 
-    try {
-      const lista = await crear.mutateAsync(limpio)
-      setNombre('')
-      void navegar(`/listas/${lista.id}`)
-    } catch {
-      return
-    }
+    const problema = validarNombreLista(nombre)
+    setErrorNombre(problema)
+    if (problema) return
+
+    crear.mutate(normalizarEspacios(nombre), {
+      onSuccess: (lista) => {
+        setNombre('')
+        void navegar(`/listas/${lista.id}`)
+      },
+    })
   }
 
   return (
@@ -50,14 +48,10 @@ export default function Listas() {
             valor={nombre}
             alCambiar={setNombre}
             error={errorNombre}
-            maxLength={100}
+            maxLength={LONGITUD_MAXIMA_NOMBRE_LISTA}
           />
         </div>
-        <button
-          type="submit"
-          disabled={crear.isPending}
-          className="boton"
-        >
+        <button type="submit" disabled={crear.isPending} className="boton">
           {crear.isPending ? 'Creando…' : 'Crear lista'}
         </button>
       </form>

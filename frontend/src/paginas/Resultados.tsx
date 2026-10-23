@@ -6,9 +6,8 @@ import FiltrosBusqueda from '../componentes/busqueda/FiltrosBusqueda'
 import FilaProducto from '../componentes/FilaProducto'
 import Paginador from '../componentes/Paginador'
 import PestanasBusqueda from '../componentes/PestanasBusqueda'
-import { leerOrden, leerPagina, leerUnidad } from '../lib/busqueda'
+import { LONGITUD_MINIMA_BUSQUEDA, leerOrden, leerPagina, leerUnidad } from '../lib/busqueda'
 
-const LONGITUD_MINIMA_BUSQUEDA = 2
 const ORDENES_SIN_MAS_BARATO = new Set<Orden>(['nombre', 'precio_desc'])
 
 export default function Resultados() {

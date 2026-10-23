@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import type { GrupoComparado as Grupo } from '../api/tipos'
-import { pesos, rutaHistorial, textoMedida, tituloProducto } from '../lib/formato'
+import { pesos, porcentajeAhorro, rutaHistorial, textoMedida, tituloProducto } from '../lib/formato'
 import AccionesProducto from './AccionesProducto'
 
 interface Props {
@@ -10,10 +10,9 @@ interface Props {
 export default function GrupoComparado({ grupo }: Props) {
   const nombre = tituloProducto(grupo.nombre)
   const masBarata = grupo.ofertas[0]
-  const porcentaje = grupo.precio_maximo > 0 ? Math.round((grupo.ahorro * 100) / grupo.precio_maximo) : 0
-  const primera = grupo.ofertas[0]
+  const porcentaje = porcentajeAhorro(grupo.ahorro, grupo.precio_maximo)
   const medida =
-    primera?.unidad_medida && primera.cantidad ? textoMedida(primera.cantidad, primera.unidad_medida) : null
+    masBarata?.unidad_medida && masBarata.cantidad ? textoMedida(masBarata.cantidad, masBarata.unidad_medida) : null
 
   return (
     <li className="tarjeta px-6 py-6">

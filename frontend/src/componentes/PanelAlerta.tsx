@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useGuardarAlerta } from '../api/cuenta'
+import { leerPrecioObjetivo } from '../lib/alertas'
 import { mensajeDeError } from '../lib/errores'
 import { pesos } from '../lib/formato'
 
@@ -14,35 +15,20 @@ interface Props {
 export default function PanelAlerta({ productoId, precio, alCerrar }: Props) {
   const guardar = useGuardarAlerta()
   const [objetivo, setObjetivo] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [listo, setListo] = useState(false)
+  const [errorPrecio, setErrorPrecio] = useState<string | null>(null)
 
-  async function enviar(evento: FormEvent<HTMLFormElement>) {
+  function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
-    setError(null)
-    setListo(false)
+    guardar.reset()
 
-    const texto = objetivo.trim()
-    let precioObjetivo: number | null = null
-    if (texto !== '') {
-      precioObjetivo = Number(texto)
-      if (!Number.isInteger(precioObjetivo) || precioObjetivo < 1) {
-        setError('Escribe el precio en pesos, solo con números.')
-        return
-      }
-      if (precioObjetivo >= precio) {
-        setError(`El precio que busques debe ser menor al actual (${pesos(precio)}).`)
-        return
-      }
-    }
+    const leido = leerPrecioObjetivo(objetivo, precio)
+    setErrorPrecio(leido.error)
+    if (leido.error) return
 
-    try {
-      await guardar.mutateAsync({ productoId, precioObjetivo })
-      setListo(true)
-    } catch (falla) {
-      setError(mensajeDeError(falla, 'No pudimos crear la alerta.'))
-    }
+    guardar.mutate({ productoId, precioObjetivo: leido.precio })
   }
+
+  const error = errorPrecio ?? (guardar.isError ? mensajeDeError(guardar.error, 'No pudimos crear la alerta.') : null)
 
   return (
     <form onSubmit={enviar} noValidate className="mt-3 rounded-[20px] bg-papel p-3">
@@ -80,7 +66,7 @@ export default function PanelAlerta({ productoId, precio, alCerrar }: Props) {
           {error}
         </p>
       )}
-      {listo && (
+      {guardar.isSuccess && (
         <p className="mt-2 text-sm font-semibold text-ahorro" role="status">
           Alerta activada.{' '}
           <Link to="/alertas" className="underline underline-offset-2">

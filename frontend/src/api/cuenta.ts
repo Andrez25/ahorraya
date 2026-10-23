@@ -14,6 +14,9 @@ import type {
   Sesion,
 } from './tipos'
 
+const TAMANO_PAGINA_IDS_FAVORITOS = 50
+const TAMANO_PAGINA_FAVORITOS = 20
+
 function useAutenticado(): boolean {
   return useSesion().estado === 'autenticado'
 }
@@ -30,7 +33,7 @@ export function useIdsFavoritos() {
       let totalPaginas = 1
       while (pagina <= totalPaginas) {
         const respuesta = await solicitar<RespuestaFavoritos>('/usuarios/yo/favoritos', {
-          parametros: { pagina, tamano: 50 },
+          parametros: { pagina, tamano: TAMANO_PAGINA_IDS_FAVORITOS },
           autenticado: true,
         })
         for (const favorito of respuesta.datos) ids.push(favorito.id)
@@ -46,7 +49,7 @@ export function useFavoritos(pagina: number) {
   return useQuery({
     queryKey: ['favoritos', 'pagina', pagina],
     queryFn: () =>
-      solicitar<RespuestaFavoritos>('/usuarios/yo/favoritos', { parametros: { pagina, tamano: 20 }, autenticado: true }),
+      solicitar<RespuestaFavoritos>('/usuarios/yo/favoritos', { parametros: { pagina, tamano: TAMANO_PAGINA_FAVORITOS }, autenticado: true }),
     placeholderData: keepPreviousData,
   })
 }

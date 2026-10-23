@@ -1,12 +1,10 @@
-import { useSolicitarScraping, useSolicitudesScraping } from '../../api/admin'
+import { ESTADOS_SCRAPING_ACTIVOS, useSolicitarScraping, useSolicitudesScraping } from '../../api/admin'
 import type { SolicitudScraping } from '../../api/tipos'
 import { mensajeDeError } from '../../lib/errores'
 import { fechaHora } from '../../lib/formato'
 import AvisoError from '../AvisoError'
 import AvisoExito from '../AvisoExito'
 import EstadoEjecucion from './EstadoEjecucion'
-
-const ESTADOS_ACTIVOS = new Set(['pendiente', 'en_curso'])
 
 function textoBoton(estaSolicitando: boolean, hayActiva: boolean): string {
   if (estaSolicitando) return 'Solicitando…'
@@ -43,7 +41,7 @@ export default function SolicitarActualizacion() {
   const solicitudes = useSolicitudesScraping()
   const solicitar = useSolicitarScraping()
   const listaSolicitudes = solicitudes.data?.datos ?? []
-  const hayActiva = listaSolicitudes.some((solicitud) => ESTADOS_ACTIVOS.has(solicitud.estado))
+  const hayActiva = listaSolicitudes.some((solicitud) => ESTADOS_SCRAPING_ACTIVOS.has(solicitud.estado))
 
   return (
     <>

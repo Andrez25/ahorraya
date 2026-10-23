@@ -10,9 +10,7 @@ import Comparar from '../paginas/Comparar'
 import NoEncontrada from '../paginas/NoEncontrada'
 import ErrorInesperado from '../paginas/ErrorInesperado'
 
-// Las páginas de búsqueda van en el paquete inicial; el resto (cuenta, historial con
-// recharts, administración) se descarga al entrar a su ruta para aligerar la primera carga.
-const diferida = (importar: () => Promise<{ default: ComponentType }>) => async () => ({
+const cargarAlEntrar = (importar: () => Promise<{ default: ComponentType }>) => async () => ({
   Component: (await importar()).default,
 })
 
@@ -25,33 +23,33 @@ export const router = createBrowserRouter([
       { index: true, element: <Inicio /> },
       { path: 'buscar', element: <Resultados /> },
       { path: 'comparar', element: <Comparar /> },
-      { path: 'historial/:id', lazy: diferida(() => import('../paginas/Historial')) },
-      { path: 'ingresar', lazy: diferida(() => import('../paginas/Ingresar')) },
-      { path: 'registro', lazy: diferida(() => import('../paginas/Registro')) },
-      { path: 'recuperar', lazy: diferida(() => import('../paginas/Recuperar')) },
-      { path: 'restablecer-contrasena', lazy: diferida(() => import('../paginas/Restablecer')) },
-      { path: 'privacidad', lazy: diferida(() => import('../paginas/Privacidad')) },
-      { path: 'cuenta-eliminada', lazy: diferida(() => import('../paginas/CuentaEliminada')) },
+      { path: 'historial/:id', lazy: cargarAlEntrar(() => import('../paginas/Historial')) },
+      { path: 'ingresar', lazy: cargarAlEntrar(() => import('../paginas/Ingresar')) },
+      { path: 'registro', lazy: cargarAlEntrar(() => import('../paginas/Registro')) },
+      { path: 'recuperar', lazy: cargarAlEntrar(() => import('../paginas/Recuperar')) },
+      { path: 'restablecer-contrasena', lazy: cargarAlEntrar(() => import('../paginas/Restablecer')) },
+      { path: 'privacidad', lazy: cargarAlEntrar(() => import('../paginas/Privacidad')) },
+      { path: 'cuenta-eliminada', lazy: cargarAlEntrar(() => import('../paginas/CuentaEliminada')) },
       {
         element: <RutaPrivada />,
         children: [
-          { path: 'cuenta', lazy: diferida(() => import('../paginas/Cuenta')) },
-          { path: 'favoritos', lazy: diferida(() => import('../paginas/Favoritos')) },
-          { path: 'listas', lazy: diferida(() => import('../paginas/Listas')) },
-          { path: 'listas/:id', lazy: diferida(() => import('../paginas/ListaDetalle')) },
-          { path: 'alertas', lazy: diferida(() => import('../paginas/Alertas')) },
+          { path: 'cuenta', lazy: cargarAlEntrar(() => import('../paginas/Cuenta')) },
+          { path: 'favoritos', lazy: cargarAlEntrar(() => import('../paginas/Favoritos')) },
+          { path: 'listas', lazy: cargarAlEntrar(() => import('../paginas/Listas')) },
+          { path: 'listas/:id', lazy: cargarAlEntrar(() => import('../paginas/ListaDetalle')) },
+          { path: 'alertas', lazy: cargarAlEntrar(() => import('../paginas/Alertas')) },
           {
             path: 'admin',
             element: <RutaAdministrador />,
             children: [
               {
-                lazy: diferida(() => import('../paginas/admin/PanelAdmin')),
+                lazy: cargarAlEntrar(() => import('../paginas/admin/PanelAdmin')),
                 children: [
-                  { index: true, lazy: diferida(() => import('../paginas/admin/Resumen')) },
-                  { path: 'tiendas', lazy: diferida(() => import('../paginas/admin/Tiendas')) },
-                  { path: 'terminos', lazy: diferida(() => import('../paginas/admin/Terminos')) },
-                  { path: 'scraper', lazy: diferida(() => import('../paginas/admin/Scraper')) },
-                  { path: 'usuarios', lazy: diferida(() => import('../paginas/admin/Usuarios')) },
+                  { index: true, lazy: cargarAlEntrar(() => import('../paginas/admin/Resumen')) },
+                  { path: 'tiendas', lazy: cargarAlEntrar(() => import('../paginas/admin/Tiendas')) },
+                  { path: 'terminos', lazy: cargarAlEntrar(() => import('../paginas/admin/Terminos')) },
+                  { path: 'scraper', lazy: cargarAlEntrar(() => import('../paginas/admin/Scraper')) },
+                  { path: 'usuarios', lazy: cargarAlEntrar(() => import('../paginas/admin/Usuarios')) },
                 ],
               },
             ],

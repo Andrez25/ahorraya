@@ -1,53 +1,45 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
-import { ErrorApi, solicitar } from '../api/cliente'
-import type { RespuestaMensaje } from '../api/tipos'
+import { useRecuperarContrasena } from '../api/autenticacion'
 import AvisoError from '../componentes/AvisoError'
 import Campo from '../componentes/Campo'
-import { validarCorreo } from '../lib/validacion'
+import PantallaFinal from '../componentes/PantallaFinal'
+import { mensajeDeError } from '../lib/errores'
+import { LONGITUD_MAXIMA_CORREO, validarCorreo } from '../lib/validacion'
+
+const MINUTOS_VIGENCIA_ENLACE = 30
+
+function capitalizar(texto: string): string {
+  return texto.charAt(0).toUpperCase() + texto.slice(1)
+}
 
 export default function Recuperar() {
+  const recuperar = useRecuperarContrasena()
   const [correo, setCorreo] = useState('')
   const [errorCorreo, setErrorCorreo] = useState<string | null>(null)
-  const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
-  const [enviando, setEnviando] = useState(false)
-  const [confirmacion, setConfirmacion] = useState<string | null>(null)
 
-  async function enviar(evento: FormEvent<HTMLFormElement>) {
+  function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
-    setErrorGeneral(null)
+    recuperar.reset()
 
     const problema = validarCorreo(correo)
     setErrorCorreo(problema)
     if (problema) return
 
-    setEnviando(true)
-    try {
-      const respuesta = await solicitar<RespuestaMensaje>('/auth/recuperar-contrasena', {
-        metodo: 'POST',
-        cuerpo: { correo: correo.trim() },
-      })
-      setConfirmacion(respuesta.mensaje)
-    } catch (error) {
-      setErrorGeneral(error instanceof ErrorApi ? error.message : 'No pudimos enviar el enlace.')
-    } finally {
-      setEnviando(false)
-    }
+    recuperar.mutate(correo.trim())
   }
 
-  if (confirmacion) {
+  if (recuperar.isSuccess) {
     return (
-      <section className="mx-auto max-w-md pt-10">
-        <h1 className="text-4xl font-semibold tracking-tight">Revisa tu correo</h1>
+      <PantallaFinal titulo="Revisa tu correo" destino="/ingresar" textoEnlace="Volver a ingresar">
         <p className="mt-4 text-lg" role="status">
-          {confirmacion.charAt(0).toUpperCase() + confirmacion.slice(1)}.
+          {capitalizar(recuperar.data)}.
         </p>
-        <p className="mt-3 text-tinta-suave">El enlace vence en 30 minutos. Si no lo ves, revisa la carpeta de spam.</p>
-        <Link to="/ingresar" className="mt-8 inline-block underline underline-offset-4">
-          Volver a ingresar
-        </Link>
-      </section>
+        <p className="mt-3 text-tinta-suave">
+          El enlace vence en {MINUTOS_VIGENCIA_ENLACE} minutos. Si no lo ves, revisa la carpeta de spam.
+        </p>
+      </PantallaFinal>
     )
   }
 
@@ -65,17 +57,15 @@ export default function Recuperar() {
           alCambiar={setCorreo}
           autocompletar="email"
           error={errorCorreo}
-          maxLength={255}
+          maxLength={LONGITUD_MAXIMA_CORREO}
         />
 
-        {errorGeneral && <AvisoError titulo="No pudimos enviar el enlace" mensaje={errorGeneral} />}
+        {recuperar.isError && (
+          <AvisoError titulo="No pudimos enviar el enlace" mensaje={mensajeDeError(recuperar.error, 'No pudimos enviar el enlace.')} />
+        )}
 
-        <button
-          type="submit"
-          disabled={enviando}
-          className="boton"
-        >
-          {enviando ? 'Enviando…' : 'Enviar enlace'}
+        <button type="submit" disabled={recuperar.isPending} className="boton">
+          {recuperar.isPending ? 'Enviando…' : 'Enviar enlace'}
         </button>
       </form>
 

@@ -1,8 +1,8 @@
 import { enviar, leerRespuesta } from '../api/base'
 import type { RespuestaSesion, Sesion } from '../api/tipos'
 
-const claveRenovacion = 'ahorraya.renovacion'
-const nombreCandado = 'ahorraya-renovacion'
+const CLAVE_RENOVACION = 'ahorraya.renovacion'
+const NOMBRE_CANDADO = 'ahorraya-renovacion'
 
 let tokenAcceso: string | null = null
 let renovacionEnCurso: Promise<Sesion | null> | null = null
@@ -10,7 +10,7 @@ const oyentes = new Set<() => void>()
 
 function leerRenovacion(): string | null {
   try {
-    return localStorage.getItem(claveRenovacion)
+    return localStorage.getItem(CLAVE_RENOVACION)
   } catch {
     return null
   }
@@ -19,9 +19,9 @@ function leerRenovacion(): string | null {
 function escribirRenovacion(valor: string | null) {
   try {
     if (valor === null) {
-      localStorage.removeItem(claveRenovacion)
+      localStorage.removeItem(CLAVE_RENOVACION)
     } else {
-      localStorage.setItem(claveRenovacion, valor)
+      localStorage.setItem(CLAVE_RENOVACION, valor)
     }
   } catch {
     return
@@ -64,7 +64,7 @@ export function alCerrarSesion(oyente: () => void): () => void {
 
 export function observarOtrasPestanas(): () => void {
   const manejar = (evento: StorageEvent) => {
-    if (evento.key === claveRenovacion && evento.newValue === null) {
+    if (evento.key === CLAVE_RENOVACION && evento.newValue === null) {
       tokenAcceso = null
       avisar()
     }
@@ -89,7 +89,7 @@ async function pedirRenovacion(): Promise<Sesion | null> {
 }
 
 function conCandado<T>(tarea: () => Promise<T>): Promise<T> {
-  if ('locks' in navigator) return navigator.locks.request(nombreCandado, tarea)
+  if ('locks' in navigator) return navigator.locks.request(NOMBRE_CANDADO, tarea)
   return tarea()
 }
 

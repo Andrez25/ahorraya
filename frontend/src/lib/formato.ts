@@ -1,8 +1,17 @@
+const UNIDADES_MENORES_POR_UNIDAD = 1000
+const SEGUNDOS_POR_MINUTO = 60
+
+const formatoNumero = new Intl.NumberFormat('es-CO')
+
 const formatoPesos = new Intl.NumberFormat('es-CO', {
   style: 'currency',
   currency: 'COP',
   maximumFractionDigits: 0,
 })
+
+export function numero(valor: number): string {
+  return formatoNumero.format(valor)
+}
 
 export function pesos(valor: number): string {
   return formatoPesos.format(valor).replace(/\s/g, '')
@@ -18,7 +27,7 @@ export function textoMedida(cantidad: number, unidad: keyof typeof nombresUnidad
   const numero = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 3 }).format(cantidad)
   if (unidad === 'und') return `${numero} ${cantidad === 1 ? 'unidad' : 'unidades'}`
   if (cantidad < 1) {
-    const menor = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(cantidad * 1000)
+    const menor = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(cantidad * UNIDADES_MENORES_POR_UNIDAD)
     return `${menor} ${unidad === 'kg' ? 'g' : 'ml'}`
   }
   return `${numero} ${unidad === 'kg' ? 'kg' : 'L'}`
@@ -50,6 +59,11 @@ export function fechaHora(fecha: string): string {
 }
 
 export function duracion(segundos: number): string {
-  if (segundos < 60) return `${segundos} s`
-  return `${Math.floor(segundos / 60)} min ${segundos % 60} s`
+  if (segundos < SEGUNDOS_POR_MINUTO) return `${segundos} s`
+  return `${Math.floor(segundos / SEGUNDOS_POR_MINUTO)} min ${segundos % SEGUNDOS_POR_MINUTO} s`
+}
+
+export function porcentajeAhorro(ahorro: number, precioMaximo: number): number {
+  if (precioMaximo <= 0) return 0
+  return Math.round((ahorro * 100) / precioMaximo)
 }

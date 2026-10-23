@@ -1,5 +1,6 @@
 import type { Orden, Paginacion, Unidad } from '../../api/tipos'
 import { ORDENES, UNIDADES } from '../../lib/busqueda'
+import { numero } from '../../lib/formato'
 import Selector from '../Selector'
 
 interface Props {
@@ -11,7 +12,7 @@ interface Props {
 }
 
 function textoTotal(total: number): string {
-  return `${total.toLocaleString('es-CO')} ${total === 1 ? 'producto' : 'productos'}`
+  return `${numero(total)} ${total === 1 ? 'producto' : 'productos'}`
 }
 
 export default function FiltrosBusqueda({ orden, unidad, paginacion, alCambiarOrden, alCambiarUnidad }: Props) {

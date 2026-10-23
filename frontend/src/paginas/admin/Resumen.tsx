@@ -1,7 +1,7 @@
 import { useEstadisticas } from '../../api/admin'
 import AvisoError from '../../componentes/AvisoError'
 import { mensajeDeError } from '../../lib/errores'
-import { fechaHora } from '../../lib/formato'
+import { fechaHora, numero } from '../../lib/formato'
 
 const etiquetasEstado: Record<string, string> = { exitosa: 'Exitosa', fallida: 'Fallida', en_curso: 'En curso' }
 
@@ -37,7 +37,7 @@ export default function Resumen() {
         {cifras.map(([etiqueta, valor]) => (
           <div key={etiqueta} className="tarjeta p-4">
             <dt className="text-sm text-tinta-suave">{etiqueta}</dt>
-            <dd className="text-3xl font-semibold tabular-nums">{valor.toLocaleString('es-CO')}</dd>
+            <dd className="text-3xl font-semibold tabular-nums">{numero(valor)}</dd>
           </div>
         ))}
       </dl>
@@ -53,7 +53,7 @@ export default function Resumen() {
                   {tienda.activa ? 'Activa' : 'Desactivada'}
                 </span>
               </p>
-              <p className="tabular-nums text-tinta-suave">{tienda.productos.toLocaleString('es-CO')} productos</p>
+              <p className="tabular-nums text-tinta-suave">{numero(tienda.productos)} productos</p>
             </div>
             {tienda.ultima_ejecucion ? (
               <p className="mt-1 text-sm text-tinta-suave">

@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
-import { ErrorApi } from '../api/cliente'
 import AvisoError from '../componentes/AvisoError'
 import Campo from '../componentes/Campo'
 import { useSesion } from '../auth/useSesion'
-import { destinoSeguro, validarCorreo } from '../lib/validacion'
+import { mensajeDeError } from '../lib/errores'
+import { LONGITUD_MAXIMA_CONTRASENA, LONGITUD_MAXIMA_CORREO, destinoSeguro, validarCorreo } from '../lib/validacion'
 
 export default function Ingresar() {
   const { estado, iniciarSesion } = useSesion()
@@ -26,8 +26,9 @@ export default function Ingresar() {
 
     const problema = validarCorreo(correo)
     setErrorCorreo(problema)
-    if (problema || contrasena.length === 0) {
-      if (!problema) setErrorGeneral('Escribe tu contraseña.')
+    if (problema) return
+    if (contrasena.length === 0) {
+      setErrorGeneral('Escribe tu contraseña.')
       return
     }
 
@@ -35,7 +36,7 @@ export default function Ingresar() {
     try {
       await iniciarSesion(correo.trim(), contrasena)
     } catch (error) {
-      setErrorGeneral(error instanceof ErrorApi ? error.message : 'No pudimos iniciar tu sesión.')
+      setErrorGeneral(mensajeDeError(error, 'No pudimos iniciar tu sesión.'))
     } finally {
       setEnviando(false)
     }
@@ -55,7 +56,7 @@ export default function Ingresar() {
           alCambiar={setCorreo}
           autocompletar="email"
           error={errorCorreo}
-          maxLength={255}
+          maxLength={LONGITUD_MAXIMA_CORREO}
         />
         <Campo
           id="contrasena"
@@ -64,16 +65,12 @@ export default function Ingresar() {
           valor={contrasena}
           alCambiar={setContrasena}
           autocompletar="current-password"
-          maxLength={128}
+          maxLength={LONGITUD_MAXIMA_CONTRASENA}
         />
 
         {errorGeneral && <AvisoError titulo="No pudimos iniciar tu sesión" mensaje={errorGeneral} />}
 
-        <button
-          type="submit"
-          disabled={enviando}
-          className="boton"
-        >
+        <button type="submit" disabled={enviando} className="boton">
           {enviando ? 'Ingresando…' : 'Ingresar'}
         </button>
       </form>

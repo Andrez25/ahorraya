@@ -27,3 +27,10 @@ export function leerUnidad(valor: string | null): Unidad {
 export function leerPagina(valor: string | null): number {
   return Math.max(1, Number(valor) || 1)
 }
+
+export const LONGITUD_MINIMA_BUSQUEDA = 2
+export const LONGITUD_MAXIMA_BUSQUEDA = 100
+
+export function rutaBusqueda(parametros: Record<string, string>) {
+  return { pathname: '/buscar', search: `?${new URLSearchParams(parametros).toString()}` }
+}

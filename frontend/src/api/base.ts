@@ -1,6 +1,6 @@
 export const base = import.meta.env.VITE_API_URL ?? 'http://localhost:8080/api/v1'
 
-const mensajeGenerico = 'Algo salió mal. Inténtalo de nuevo en unos segundos.'
+const MENSAJE_GENERICO = 'Algo salió mal. Inténtalo de nuevo en unos segundos.'
 
 export class ErrorApi extends Error {
   estado: number
@@ -22,16 +22,16 @@ export interface Opciones {
   token?: string | null
 }
 
-async function mensajeDeError(respuesta: Response): Promise<string> {
+async function leerMensajeDeError(respuesta: Response): Promise<string> {
   try {
     const cuerpo: unknown = await respuesta.json()
     if (typeof cuerpo === 'object' && cuerpo !== null && 'error' in cuerpo && typeof cuerpo.error === 'string') {
       return cuerpo.error
     }
   } catch {
-    return mensajeGenerico
+    return MENSAJE_GENERICO
   }
-  return mensajeGenerico
+  return MENSAJE_GENERICO
 }
 
 export async function enviar(ruta: string, opciones: Opciones = {}): Promise<Response> {
@@ -61,7 +61,7 @@ export async function enviar(ruta: string, opciones: Opciones = {}): Promise<Res
 }
 
 export async function leerRespuesta<T>(respuesta: Response): Promise<T> {
-  if (!respuesta.ok) throw new ErrorApi(await mensajeDeError(respuesta), respuesta.status)
+  if (!respuesta.ok) throw new ErrorApi(await leerMensajeDeError(respuesta), respuesta.status)
   if (respuesta.status === 204) return undefined as T
   return (await respuesta.json()) as T
 }

@@ -4,7 +4,8 @@ import GrupoComparado from '../componentes/GrupoComparado'
 import Paginador from '../componentes/Paginador'
 import AvisoIngresar from '../componentes/AvisoIngresar'
 import PestanasBusqueda from '../componentes/PestanasBusqueda'
-import { leerPagina } from '../lib/busqueda'
+import { leerPagina, rutaBusqueda } from '../lib/busqueda'
+import { numero } from '../lib/formato'
 
 export default function Comparar() {
   const [parametros, fijarParametros] = useSearchParams()
@@ -33,7 +34,7 @@ export default function Comparar() {
         {paginacion && paginacion.total > 0 && (
           <>
             {' '}
-            Encontramos {paginacion.total.toLocaleString('es-CO')}, ordenados por cuánto puedes ahorrar.
+            Encontramos {numero(paginacion.total)}, ordenados por cuánto puedes ahorrar.
           </>
         )}
       </p>
@@ -67,7 +68,7 @@ export default function Comparar() {
             Pasa seguido con las marcas propias de una tienda. Mira todos los precios y compara por kilo o por litro.
           </p>
           <Link
-            to={{ pathname: '/buscar', search: `?${new URLSearchParams({ q, orden: 'precio_unidad' }).toString()}` }}
+            to={rutaBusqueda({ q, orden: 'precio_unidad' })}
             className="mt-4 boton"
           >
             Comparar por kilo o litro

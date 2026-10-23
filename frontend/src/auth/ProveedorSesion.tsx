@@ -3,7 +3,15 @@ import type { ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { solicitar } from '../api/cliente'
 import type { PerfilUsuario, RespuestaSesion, Sesion } from '../api/tipos'
-import { alCerrarSesion, guardarSesion, hayRenovacion, limpiarSesion, observarOtrasPestanas, renovacionActual, renovarSesion } from './almacen'
+import {
+  alCerrarSesion,
+  guardarSesion,
+  hayRenovacion,
+  limpiarSesion,
+  observarOtrasPestanas,
+  renovacionActual,
+  renovarSesion,
+} from './almacen'
 import { VERSION_POLITICA } from '../lib/politica'
 import { ContextoSesion } from './contexto'
 import type { EstadoSesion, ValorSesion } from './contexto'
@@ -13,11 +21,11 @@ interface Estado {
   usuario: PerfilUsuario | null
 }
 
-const anonimo: Estado = { estado: 'anonimo', usuario: null }
+const ANONIMO: Estado = { estado: 'anonimo', usuario: null }
 
 export default function ProveedorSesion({ children }: { children: ReactNode }) {
   const clienteConsultas = useQueryClient()
-  const [actual, setActual] = useState<Estado>(() => (hayRenovacion() ? { estado: 'cargando', usuario: null } : anonimo))
+  const [actual, setActual] = useState<Estado>(() => (hayRenovacion() ? { estado: 'cargando', usuario: null } : ANONIMO))
 
   const aplicarSesion = useCallback((sesion: Sesion) => {
     guardarSesion(sesion)
@@ -31,16 +39,16 @@ export default function ProveedorSesion({ children }: { children: ReactNode }) {
       renovarSesion()
         .then((sesion) => {
           if (!activo) return
-          setActual(sesion ? { estado: 'autenticado', usuario: sesion.usuario } : anonimo)
+          setActual(sesion ? { estado: 'autenticado', usuario: sesion.usuario } : ANONIMO)
         })
         .catch(() => {
-          if (activo) setActual(anonimo)
+          if (activo) setActual(ANONIMO)
         })
     }
 
     const dejarDeEscuchar = alCerrarSesion(() => {
       clienteConsultas.clear()
-      setActual(anonimo)
+      setActual(ANONIMO)
     })
     const dejarDeObservar = observarOtrasPestanas()
 

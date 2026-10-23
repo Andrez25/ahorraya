@@ -1,71 +1,56 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { ErrorApi, solicitar } from '../api/cliente'
-import type { RespuestaMensaje } from '../api/tipos'
+import { useRestablecerContrasena } from '../api/autenticacion'
 import AvisoError from '../componentes/AvisoError'
 import Campo from '../componentes/Campo'
-import { validarContrasena } from '../lib/validacion'
+import PantallaFinal from '../componentes/PantallaFinal'
+import { mensajeDeError } from '../lib/errores'
+import {
+  AYUDA_CONTRASENA,
+  LONGITUD_MAXIMA_CONTRASENA,
+  validarConfirmacion,
+  validarContrasena,
+} from '../lib/validacion'
 
 export default function Restablecer() {
   const [parametros] = useSearchParams()
   const token = parametros.get('token') ?? ''
+  const restablecer = useRestablecerContrasena()
 
   const [contrasena, setContrasena] = useState('')
   const [confirmacion, setConfirmacion] = useState('')
   const [errorContrasena, setErrorContrasena] = useState<string | null>(null)
   const [errorConfirmacion, setErrorConfirmacion] = useState<string | null>(null)
-  const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
-  const [enviando, setEnviando] = useState(false)
-  const [listo, setListo] = useState(false)
 
-  async function enviar(evento: FormEvent<HTMLFormElement>) {
+  function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
-    setErrorGeneral(null)
+    restablecer.reset()
 
     const problema = validarContrasena(contrasena)
-    const diferente = confirmacion === contrasena ? null : 'Las dos contraseñas deben ser iguales.'
+    const diferente = validarConfirmacion(contrasena, confirmacion)
     setErrorContrasena(problema)
     setErrorConfirmacion(diferente)
     if (problema || diferente) return
 
-    setEnviando(true)
-    try {
-      await solicitar<RespuestaMensaje>('/auth/restablecer-contrasena', {
-        metodo: 'POST',
-        cuerpo: { token, contrasena_nueva: contrasena },
-      })
-      setListo(true)
-    } catch (error) {
-      setErrorGeneral(error instanceof ErrorApi ? error.message : 'No pudimos cambiar la contraseña.')
-    } finally {
-      setEnviando(false)
-    }
+    restablecer.mutate({ token, contrasena })
   }
 
   if (!token) {
     return (
-      <section className="mx-auto max-w-md pt-10">
-        <h1 className="text-4xl font-semibold tracking-tight">Enlace incompleto</h1>
+      <PantallaFinal titulo="Enlace incompleto" destino="/recuperar" textoEnlace="Pedir un enlace nuevo" enlaceComoBoton>
         <p className="mt-4 text-lg text-tinta-suave">Este enlace no trae el código de recuperación. Pide uno nuevo.</p>
-        <Link to="/recuperar" className="mt-8 boton">
-          Pedir un enlace nuevo
-        </Link>
-      </section>
+      </PantallaFinal>
     )
   }
 
-  if (listo) {
+  if (restablecer.isSuccess) {
     return (
-      <section className="mx-auto max-w-md pt-10">
-        <h1 className="text-4xl font-semibold tracking-tight">Contraseña actualizada</h1>
+      <PantallaFinal titulo="Contraseña actualizada" destino="/ingresar" textoEnlace="Ingresar" enlaceComoBoton>
         <p className="mt-4 text-lg" role="status">
           Ya puedes ingresar con tu contraseña nueva.
         </p>
-        <Link to="/ingresar" className="mt-8 boton">
-          Ingresar
-        </Link>
-      </section>
+      </PantallaFinal>
     )
   }
 
@@ -82,8 +67,8 @@ export default function Restablecer() {
           alCambiar={setContrasena}
           autocompletar="new-password"
           error={errorContrasena}
-          ayuda="Mínimo 8 caracteres, con al menos una letra y un número."
-          maxLength={128}
+          ayuda={AYUDA_CONTRASENA}
+          maxLength={LONGITUD_MAXIMA_CONTRASENA}
         />
         <Campo
           id="confirmacion"
@@ -93,24 +78,23 @@ export default function Restablecer() {
           alCambiar={setConfirmacion}
           autocompletar="new-password"
           error={errorConfirmacion}
-          maxLength={128}
+          maxLength={LONGITUD_MAXIMA_CONTRASENA}
         />
 
-        {errorGeneral && (
+        {restablecer.isError && (
           <div>
-            <AvisoError titulo="No pudimos cambiar la contraseña" mensaje={errorGeneral} />
+            <AvisoError
+              titulo="No pudimos cambiar la contraseña"
+              mensaje={mensajeDeError(restablecer.error, 'No pudimos cambiar la contraseña.')}
+            />
             <Link to="/recuperar" className="mt-3 inline-block underline underline-offset-4">
               Pedir un enlace nuevo
             </Link>
           </div>
         )}
 
-        <button
-          type="submit"
-          disabled={enviando}
-          className="boton"
-        >
-          {enviando ? 'Guardando…' : 'Guardar contraseña'}
+        <button type="submit" disabled={restablecer.isPending} className="boton">
+          {restablecer.isPending ? 'Guardando…' : 'Guardar contraseña'}
         </button>
       </form>
     </section>

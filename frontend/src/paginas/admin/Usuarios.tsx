@@ -1,101 +1,13 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useCambiarRol, useDesbloquear, useUsuariosAdmin } from '../../api/admin'
-import type { UsuarioAdmin } from '../../api/tipos'
+import { useUsuariosAdmin } from '../../api/admin'
+import FilaUsuario from '../../componentes/admin/FilaUsuario'
 import AvisoError from '../../componentes/AvisoError'
 import Paginador from '../../componentes/Paginador'
 import { useSesion } from '../../auth/useSesion'
 import { mensajeDeError } from '../../lib/errores'
-import { fechaHora } from '../../lib/formato'
-
-function estaBloqueado(usuario: UsuarioAdmin): boolean {
-  return usuario.bloqueado_hasta !== null && new Date(usuario.bloqueado_hasta).getTime() > Date.now()
-}
-
-function FilaUsuario({ usuario, esYo }: { usuario: UsuarioAdmin; esYo: boolean }) {
-  const cambiarRol = useCambiarRol()
-  const desbloquear = useDesbloquear()
-  const [confirmando, setConfirmando] = useState(false)
-  const ocupado = cambiarRol.isPending || desbloquear.isPending
-  const esAdministrador = usuario.rol === 'administrador'
-  const siguienteRol = esAdministrador ? 'usuario' : 'administrador'
-
-  async function confirmar() {
-    try {
-      await cambiarRol.mutateAsync({ id: usuario.id, rol: siguienteRol })
-    } finally {
-      setConfirmando(false)
-    }
-  }
-
-  return (
-    <li className="tarjeta-fila">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="break-words text-lg font-semibold">
-          {usuario.nombre}
-          {esYo && <span className="ml-2 text-sm text-tinta-suave">(tú)</span>}
-        </p>
-        <p className={esAdministrador ? 'font-semibold' : 'text-tinta-suave'}>{esAdministrador ? 'Administrador' : 'Usuario'}</p>
-      </div>
-      <p className="break-words text-sm text-tinta-suave">{usuario.correo}</p>
-      <p className="text-sm text-tinta-suave">
-        Se registró {fechaHora(usuario.creado_en)}
-        {usuario.ultimo_acceso ? ` · último acceso ${fechaHora(usuario.ultimo_acceso)}` : ''}
-      </p>
-      {estaBloqueado(usuario) && usuario.bloqueado_hasta && (
-        <p className="text-sm font-semibold text-alerta">Bloqueado hasta {fechaHora(usuario.bloqueado_hasta)}</p>
-      )}
-
-      <div className="mt-2 flex flex-wrap items-center gap-4">
-        {confirmando ? (
-          <span className="flex items-center gap-3" role="alert">
-            <span className="text-sm font-semibold">
-              {esAdministrador ? '¿Quitarle el rol de administrador?' : '¿Darle el rol de administrador?'}
-            </span>
-            <button
-              type="button"
-              disabled={ocupado}
-              onClick={() => void confirmar()}
-              className="text-sm boton"
-            >
-              Sí
-            </button>
-            <button type="button" onClick={() => setConfirmando(false)} className="text-sm underline underline-offset-2">
-              No
-            </button>
-          </span>
-        ) : (
-          <button
-            type="button"
-            disabled={ocupado || esYo}
-            onClick={() => setConfirmando(true)}
-            title={esYo ? 'No puedes cambiar tu propio rol' : undefined}
-            className="boton-chico"
-          >
-            {esAdministrador ? 'Quitar rol de administrador' : 'Hacer administrador'}
-          </button>
-        )}
-
-        {estaBloqueado(usuario) && (
-          <button
-            type="button"
-            disabled={ocupado}
-            onClick={() => desbloquear.mutate(usuario.id)}
-            className="boton-chico"
-          >
-            Desbloquear
-          </button>
-        )}
-      </div>
-
-      {(cambiarRol.isError || desbloquear.isError) && (
-        <p className="mt-2 text-sm font-semibold text-alerta" role="alert">
-          {mensajeDeError(cambiarRol.error ?? desbloquear.error, 'No pudimos actualizar al usuario.')}
-        </p>
-      )}
-    </li>
-  )
-}
+import { LONGITUD_MAXIMA_BUSQUEDA } from '../../lib/busqueda'
+import { numero } from '../../lib/formato'
 
 export default function Usuarios() {
   const { usuario: yo } = useSesion()
@@ -124,7 +36,7 @@ export default function Usuarios() {
             type="search"
             value={texto}
             onChange={(evento) => setTexto(evento.target.value)}
-            maxLength={100}
+            maxLength={LONGITUD_MAXIMA_BUSQUEDA}
             className="w-full campo"
           />
         </div>
@@ -148,7 +60,7 @@ export default function Usuarios() {
       {consulta.data && datos.length > 0 && (
         <>
           <p className="mt-8 text-sm text-tinta-suave tabular-nums">
-            {consulta.data.paginacion.total.toLocaleString('es-CO')} usuarios
+            {numero(consulta.data.paginacion.total)} usuarios
           </p>
           <ul className={`mt-2 lista-tarjetas ${consulta.isPlaceholderData ? 'opacity-60' : ''}`}>
             {datos.map((usuario) => (

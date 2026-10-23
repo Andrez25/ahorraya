@@ -3,13 +3,15 @@ import { IconoLuna, IconoSol } from './Iconos'
 
 type Tema = 'claro' | 'oscuro'
 
+const CLAVE_TEMA = 'tema'
+
 function temaActual(): Tema {
   return document.documentElement.dataset.tema === 'oscuro' ? 'oscuro' : 'claro'
 }
 
-function guardar(tema: Tema) {
+function guardarPreferencia(tema: Tema) {
   try {
-    localStorage.setItem('tema', tema)
+    localStorage.setItem(CLAVE_TEMA, tema)
   } catch {
     return
   }
@@ -21,7 +23,7 @@ export default function CambiarTema() {
   function alternar() {
     const siguiente: Tema = tema === 'oscuro' ? 'claro' : 'oscuro'
     document.documentElement.dataset.tema = siguiente
-    guardar(siguiente)
+    guardarPreferencia(siguiente)
     setTema(siguiente)
   }
 

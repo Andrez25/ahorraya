@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useEjecuciones, useTiendasAdmin } from '../../api/admin'
 import type { Ejecucion } from '../../api/tipos'
 import { mensajeDeError } from '../../lib/errores'
-import { duracion, fechaHora } from '../../lib/formato'
+import { duracion, fechaHora, numero } from '../../lib/formato'
 import AvisoError from '../AvisoError'
 import Paginador from '../Paginador'
 import Selector from '../Selector'
@@ -15,7 +15,7 @@ function FilaEjecucion({ ejecucion }: { ejecucion: Ejecucion }) {
         <span className="font-semibold">{ejecucion.tienda_nombre}</span> <EstadoEjecucion estado={ejecucion.estado} />
       </p>
       <p className="text-sm tabular-nums text-tinta-suave">
-        {ejecucion.productos_procesados.toLocaleString('es-CO')} productos
+        {numero(ejecucion.productos_procesados)} productos
         {ejecucion.duracion_segundos !== null ? ` · ${duracion(ejecucion.duracion_segundos)}` : ''} ·{' '}
         {fechaHora(ejecucion.iniciado_en)}
       </p>

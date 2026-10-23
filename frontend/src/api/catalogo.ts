@@ -1,6 +1,11 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { LONGITUD_MINIMA_BUSQUEDA } from '../lib/busqueda'
 import { pedir } from './cliente'
 import type { Orden, RespuestaComparacion, RespuestaHistorial, RespuestaProductos, Unidad } from './tipos'
+
+export const MINIMO_TIENDAS_COMPARADAS = 2
+const TAMANO_PAGINA_PRODUCTOS = 20
+const TAMANO_PAGINA_COMPARACION = 10
 
 interface Busqueda {
   q: string
@@ -15,8 +20,8 @@ export function useBuscarProductos({ q, orden, unidad, pagina }: Busqueda) {
   return useQuery({
     queryKey: ['productos', texto, orden, unidad, pagina],
     queryFn: ({ signal }) =>
-      pedir<RespuestaProductos>('/productos', { q: texto, orden, unidad, pagina, tamano: 20 }, signal),
-    enabled: texto.length >= 2,
+      pedir<RespuestaProductos>('/productos', { q: texto, orden, unidad, pagina, tamano: TAMANO_PAGINA_PRODUCTOS }, signal),
+    enabled: texto.length >= LONGITUD_MINIMA_BUSQUEDA,
     placeholderData: keepPreviousData,
   })
 }
@@ -27,8 +32,8 @@ export function useCompararProductos(q: string, pagina: number) {
   return useQuery({
     queryKey: ['comparacion', texto, pagina],
     queryFn: ({ signal }) =>
-      pedir<RespuestaComparacion>('/comparar', { q: texto, minimo_tiendas: 2, pagina, tamano: 10 }, signal),
-    enabled: texto.length >= 2,
+      pedir<RespuestaComparacion>('/comparar', { q: texto, minimo_tiendas: MINIMO_TIENDAS_COMPARADAS, pagina, tamano: TAMANO_PAGINA_COMPARACION }, signal),
+    enabled: texto.length >= LONGITUD_MINIMA_BUSQUEDA,
     placeholderData: keepPreviousData,
   })
 }
