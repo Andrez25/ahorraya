@@ -52,25 +52,39 @@ func (s *ServicioAlertas) Guardar(ctx context.Context, usuarioID, productoID int
 		return false, err
 	}
 
-	if precioObjetivo != nil {
-		if *precioObjetivo < 1 {
-			return false, fmt.Errorf("%w: el precio objetivo debe ser mayor que cero", ErrParametroInvalido)
-		}
-		if *precioObjetivo >= precioActual {
-			return false, fmt.Errorf("%w: el precio objetivo debe ser menor al precio actual (%s)",
-				ErrParametroInvalido, correo.FormatearPesos(precioActual))
-		}
-	}
-
-	total, err := s.almacen.Contar(ctx, usuarioID)
-	if err != nil {
+	if err := validarPrecioObjetivo(precioObjetivo, precioActual); err != nil {
 		return false, err
 	}
-	if total >= maximoAlertas {
-		return false, ErrLimiteAlertas
+	if err := s.verificarCupoAlertas(ctx, usuarioID); err != nil {
+		return false, err
 	}
 
 	return s.almacen.Guardar(ctx, usuarioID, productoID, precioObjetivo, precioActual)
+}
+
+func (s *ServicioAlertas) verificarCupoAlertas(ctx context.Context, usuarioID int64) error {
+	total, err := s.almacen.Contar(ctx, usuarioID)
+	if err != nil {
+		return err
+	}
+	if total >= maximoAlertas {
+		return ErrLimiteAlertas
+	}
+	return nil
+}
+
+func validarPrecioObjetivo(precioObjetivo *int64, precioActual int64) error {
+	if precioObjetivo == nil {
+		return nil
+	}
+	if *precioObjetivo < 1 {
+		return fmt.Errorf("%w: el precio objetivo debe ser mayor que cero", ErrParametroInvalido)
+	}
+	if *precioObjetivo >= precioActual {
+		return fmt.Errorf("%w: el precio objetivo debe ser menor al precio actual (%s)",
+			ErrParametroInvalido, correo.FormatearPesos(precioActual))
+	}
+	return nil
 }
 
 func (s *ServicioAlertas) Quitar(ctx context.Context, usuarioID, productoID int64) error {
@@ -91,37 +105,16 @@ func (s *ServicioAlertas) NotificarBajadas(ctx context.Context) error {
 	}
 
 	enviados, fallidos := 0, 0
-	for _, grupo := range agruparPorUsuario(disparadas) {
-		productos := make([]correo.ProductoAlerta, 0, len(grupo))
-		ids := make([]int64, 0, len(grupo))
-		precios := make([]int64, 0, len(grupo))
-		for _, alerta := range grupo {
-			productos = append(productos, correo.ProductoAlerta{
-				Nombre:         alerta.ProductoNombre,
-				Tienda:         alerta.TiendaNombre,
-				URL:            alerta.URL,
-				PrecioAnterior: alerta.PrecioReferencia,
-				PrecioActual:   alerta.PrecioActual,
-			})
-			ids = append(ids, alerta.AlertaID)
-			precios = append(precios, alerta.PrecioActual)
-		}
-
-		mensaje, err := correo.AlertaPrecios(grupo[0].NombreUsuario, productos)
+	for _, alertasUsuario := range agruparPorUsuario(disparadas) {
+		enviado, err := s.notificarUsuario(ctx, alertasUsuario)
 		if err != nil {
 			return err
 		}
-		mensaje.Para = grupo[0].Correo
-
-		if err := s.enviador.Enviar(ctx, mensaje); err != nil {
+		if enviado {
+			enviados++
+		} else {
 			fallidos++
-			s.registro.Error("no se pudo enviar la alerta de precio", "usuario_id", grupo[0].UsuarioID, "error", err)
-			continue
 		}
-		if err := s.almacen.MarcarNotificadas(ctx, ids, precios); err != nil {
-			return err
-		}
-		enviados++
 	}
 
 	actualizadas, err := s.almacen.ActualizarReferenciasAlza(ctx)
@@ -136,6 +129,52 @@ func (s *ServicioAlertas) NotificarBajadas(ctx context.Context) error {
 		"referencias_actualizadas_por_alza", actualizadas,
 	)
 	return nil
+}
+
+func (s *ServicioAlertas) notificarUsuario(ctx context.Context, alertas []modelos.AlertaDisparada) (bool, error) {
+	destinatario := alertas[0]
+
+	mensaje, err := correo.AlertaPrecios(destinatario.NombreUsuario, productosDeAlertas(alertas))
+	if err != nil {
+		return false, err
+	}
+	mensaje.Para = destinatario.Correo
+
+	if err := s.enviador.Enviar(ctx, mensaje); err != nil {
+		s.registro.Error("no se pudo enviar la alerta de precio", "usuario_id", destinatario.UsuarioID, "error", err)
+		return false, nil
+	}
+	return true, s.almacen.MarcarNotificadas(ctx, idsDeAlertas(alertas), preciosActualesDeAlertas(alertas))
+}
+
+func productosDeAlertas(alertas []modelos.AlertaDisparada) []correo.ProductoAlerta {
+	productos := make([]correo.ProductoAlerta, 0, len(alertas))
+	for _, alerta := range alertas {
+		productos = append(productos, correo.ProductoAlerta{
+			Nombre:         alerta.ProductoNombre,
+			Tienda:         alerta.TiendaNombre,
+			URL:            alerta.URL,
+			PrecioAnterior: alerta.PrecioReferencia,
+			PrecioActual:   alerta.PrecioActual,
+		})
+	}
+	return productos
+}
+
+func idsDeAlertas(alertas []modelos.AlertaDisparada) []int64 {
+	ids := make([]int64, 0, len(alertas))
+	for _, alerta := range alertas {
+		ids = append(ids, alerta.AlertaID)
+	}
+	return ids
+}
+
+func preciosActualesDeAlertas(alertas []modelos.AlertaDisparada) []int64 {
+	precios := make([]int64, 0, len(alertas))
+	for _, alerta := range alertas {
+		precios = append(precios, alerta.PrecioActual)
+	}
+	return precios
 }
 
 func agruparPorUsuario(disparadas []modelos.AlertaDisparada) [][]modelos.AlertaDisparada {

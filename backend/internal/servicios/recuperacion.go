@@ -18,6 +18,7 @@ const (
 	vigenciaEnlaceRecuperacion = 30 * time.Minute
 	esperaEntreSolicitudes     = 2 * time.Minute
 	tiempoEnvioSegundoPlano    = 45 * time.Second
+	rutaRestablecerContrasena  = "/restablecer-contrasena"
 )
 
 var ErrEnlaceRecuperacion = fmt.Errorf("%w: el enlace de recuperación no es válido o ya venció, solicita uno nuevo", ErrParametroInvalido)
@@ -59,25 +60,21 @@ func (s *ServicioRecuperacion) Solicitar(ctx context.Context, direccion string) 
 		return err
 	}
 
-	ultima, err := s.almacen.UltimaSolicitudRecuperacion(ctx, usuario.ID)
+	esMuySeguida, err := s.esSolicitudMuySeguida(ctx, usuario.ID)
 	if err != nil {
 		return err
 	}
-	if ultima != nil && time.Since(*ultima) < esperaEntreSolicitudes {
+	if esMuySeguida {
 		s.registro.Info("solicitud de recuperación ignorada por ser muy seguida", "usuario_id", usuario.ID)
 		return nil
 	}
 
-	token, err := seguridad.GenerarTokenAleatorio()
+	token, err := s.crearTokenRecuperacion(ctx, usuario.ID)
 	if err != nil {
 		return err
 	}
-	if err := s.almacen.CrearTokenRecuperacion(ctx, usuario.ID, seguridad.HashToken(token), time.Now().Add(vigenciaEnlaceRecuperacion)); err != nil {
-		return err
-	}
 
-	enlace := s.urlFrontend + "/restablecer-contrasena?token=" + url.QueryEscape(token)
-	mensaje, err := correo.RecuperacionContrasena(usuario.Nombre, enlace, int(vigenciaEnlaceRecuperacion.Minutes()))
+	mensaje, err := correo.RecuperacionContrasena(usuario.Nombre, s.enlaceRecuperacion(token), int(vigenciaEnlaceRecuperacion.Minutes()))
 	if err != nil {
 		return err
 	}
@@ -87,8 +84,32 @@ func (s *ServicioRecuperacion) Solicitar(ctx context.Context, direccion string) 
 	return nil
 }
 
+func (s *ServicioRecuperacion) esSolicitudMuySeguida(ctx context.Context, usuarioID int64) (bool, error) {
+	ultima, err := s.almacen.UltimaSolicitudRecuperacion(ctx, usuarioID)
+	if err != nil {
+		return false, err
+	}
+	return ultima != nil && time.Since(*ultima) < esperaEntreSolicitudes, nil
+}
+
+func (s *ServicioRecuperacion) crearTokenRecuperacion(ctx context.Context, usuarioID int64) (string, error) {
+	token, err := seguridad.GenerarTokenAleatorio()
+	if err != nil {
+		return "", err
+	}
+	expiraEn := time.Now().Add(vigenciaEnlaceRecuperacion)
+	if err := s.almacen.CrearTokenRecuperacion(ctx, usuarioID, seguridad.HashToken(token), expiraEn); err != nil {
+		return "", err
+	}
+	return token, nil
+}
+
+func (s *ServicioRecuperacion) enlaceRecuperacion(token string) string {
+	return s.urlFrontend + rutaRestablecerContrasena + "?token=" + url.QueryEscape(token)
+}
+
 func (s *ServicioRecuperacion) Restablecer(ctx context.Context, token, contrasenaNueva string) error {
-	if token == "" || len(token) > longitudMaximaToken {
+	if !esTokenPlausible(token) {
 		return ErrEnlaceRecuperacion
 	}
 	if err := validarContrasena(contrasenaNueva); err != nil {

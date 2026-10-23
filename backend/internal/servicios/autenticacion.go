@@ -5,11 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/mail"
-	"strings"
 	"time"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/Andrez25/ahorraya/internal/modelos"
 	"github.com/Andrez25/ahorraya/internal/seguridad"
@@ -21,18 +17,17 @@ var (
 	ErrCorreoRegistrado      = errors.New("ya existe una cuenta con ese correo")
 	ErrSesionInvalida        = errors.New("sesión inválida o vencida, inicia sesión de nuevo")
 	ErrContrasenaActual      = fmt.Errorf("%w: la contraseña actual no es correcta", ErrParametroInvalido)
+	errUnicoAdministrador    = fmt.Errorf("%w: eres el único administrador, entrega ese rol a otra cuenta antes de eliminar la tuya", ErrConflicto)
+	errContrasenaRepetida    = fmt.Errorf("%w: la contraseña nueva debe ser distinta a la actual", ErrParametroInvalido)
 )
 
 const (
-	maximoIntentosFallidos   = 5
-	duracionBloqueo          = 15 * time.Minute
-	longitudMinimaContrasena = 8
-	longitudMaximaContrasena = 128
-	longitudMinimaNombre     = 2
-	longitudMaximaNombre     = 120
-	longitudMaximaCorreo     = 255
-	longitudMaximaToken      = 100
-	tipoToken                = "Bearer"
+	maximoIntentosFallidos = 5
+	duracionBloqueo        = 15 * time.Minute
+	longitudMaximaAgente   = 255
+	longitudMaximaIP       = 45
+	tipoToken              = "Bearer"
+	contrasenaFicticia     = "contrasena-ficticia-para-tiempo-constante"
 )
 
 type AlmacenUsuarios interface {
@@ -65,7 +60,7 @@ type ServicioAutenticacion struct {
 }
 
 func NuevoServicioAutenticacion(almacen AlmacenUsuarios, tokens *seguridad.GestorTokens, registro *slog.Logger) (*ServicioAutenticacion, error) {
-	hashFicticio, err := seguridad.GenerarHash("contrasena-ficticia-para-tiempo-constante")
+	hashFicticio, err := seguridad.GenerarHash(contrasenaFicticia)
 	if err != nil {
 		return nil, err
 	}
@@ -77,28 +72,18 @@ func NuevoServicioAutenticacion(almacen AlmacenUsuarios, tokens *seguridad.Gesto
 	}, nil
 }
 
-func (s *ServicioAutenticacion) Registrar(ctx context.Context, nombre, correo, contrasena string, aceptaPolitica bool, versionPolitica string, cliente DatosCliente) (modelos.RespuestaSesion, error) {
-	if err := validarPolitica(aceptaPolitica, versionPolitica); err != nil {
-		return modelos.RespuestaSesion{}, err
-	}
-	nombre, err := validarNombre(nombre)
-	if err != nil {
-		return modelos.RespuestaSesion{}, err
-	}
-	correo, err = validarCorreo(correo)
-	if err != nil {
-		return modelos.RespuestaSesion{}, err
-	}
-	if err := validarContrasena(contrasena); err != nil {
-		return modelos.RespuestaSesion{}, err
-	}
-
-	hash, err := seguridad.GenerarHash(contrasena)
+func (s *ServicioAutenticacion) Registrar(ctx context.Context, datos DatosRegistro, cliente DatosCliente) (modelos.RespuestaSesion, error) {
+	datos, err := validarRegistro(datos)
 	if err != nil {
 		return modelos.RespuestaSesion{}, err
 	}
 
-	usuario, err := s.almacen.Crear(ctx, nombre, correo, hash, versionPolitica)
+	hash, err := seguridad.GenerarHash(datos.Contrasena)
+	if err != nil {
+		return modelos.RespuestaSesion{}, err
+	}
+
+	usuario, err := s.almacen.Crear(ctx, datos.Nombre, datos.Correo, hash, datos.VersionPolitica)
 	if errors.Is(err, modelos.ErrCorreoDuplicado) {
 		return modelos.RespuestaSesion{}, ErrCorreoRegistrado
 	}
@@ -111,36 +96,23 @@ func (s *ServicioAutenticacion) Registrar(ctx context.Context, nombre, correo, c
 }
 
 func (s *ServicioAutenticacion) IniciarSesion(ctx context.Context, correo, contrasena string, cliente DatosCliente) (modelos.RespuestaSesion, error) {
-	correo = strings.ToLower(strings.TrimSpace(correo))
-	if correo == "" || len(correo) > longitudMaximaCorreo || contrasena == "" || utf8.RuneCountInString(contrasena) > longitudMaximaContrasena {
+	correo = normalizarCorreo(correo)
+	if !sonCredencialesPlausibles(correo, contrasena) {
 		return modelos.RespuestaSesion{}, ErrCredencialesInvalidas
 	}
 
 	usuario, err := s.almacen.BuscarPorCorreo(ctx, correo)
 	if errors.Is(err, modelos.ErrRegistroNoEncontrado) {
-		_, _ = seguridad.VerificarContrasena(contrasena, s.hashFicticio)
+		s.igualarTiempoDeRespuesta(contrasena)
 		return modelos.RespuestaSesion{}, ErrCredencialesInvalidas
 	}
 	if err != nil {
 		return modelos.RespuestaSesion{}, err
 	}
 
-	if usuario.BloqueadoHasta != nil && usuario.BloqueadoHasta.After(time.Now()) {
-		return modelos.RespuestaSesion{}, ErrCuentaBloqueada
-	}
-
-	valida, err := seguridad.VerificarContrasena(contrasena, usuario.ContrasenaHash)
-	if err != nil {
+	if err := s.verificarIntento(ctx, usuario, contrasena, cliente); err != nil {
 		return modelos.RespuestaSesion{}, err
 	}
-	if !valida {
-		if err := s.almacen.RegistrarIntentoFallido(ctx, usuario.ID, maximoIntentosFallidos, duracionBloqueo); err != nil {
-			return modelos.RespuestaSesion{}, err
-		}
-		s.registro.Warn("intento de inicio de sesión fallido", "usuario_id", usuario.ID, "ip", cliente.IP)
-		return modelos.RespuestaSesion{}, ErrCredencialesInvalidas
-	}
-
 	if err := s.almacen.RegistrarAccesoExitoso(ctx, usuario.ID); err != nil {
 		return modelos.RespuestaSesion{}, err
 	}
@@ -148,36 +120,12 @@ func (s *ServicioAutenticacion) IniciarSesion(ctx context.Context, correo, contr
 }
 
 func (s *ServicioAutenticacion) Renovar(ctx context.Context, tokenRenovacion string, cliente DatosCliente) (modelos.RespuestaSesion, error) {
-	if tokenRenovacion == "" || len(tokenRenovacion) > longitudMaximaToken {
-		return modelos.RespuestaSesion{}, ErrSesionInvalida
-	}
-
-	sesion, err := s.almacen.BuscarSesionPorHash(ctx, seguridad.HashToken(tokenRenovacion))
-	if errors.Is(err, modelos.ErrRegistroNoEncontrado) {
-		return modelos.RespuestaSesion{}, ErrSesionInvalida
-	}
+	sesion, err := s.buscarSesionVigente(ctx, tokenRenovacion, cliente)
 	if err != nil {
 		return modelos.RespuestaSesion{}, err
 	}
 
-	if sesion.RevocadoEn != nil {
-		if sesion.Motivo != nil && *sesion.Motivo == modelos.MotivoRotada {
-			s.registro.Warn("reutilización de un token ya rotado, posible robo: se cierran todas las sesiones del usuario",
-				"usuario_id", sesion.UsuarioID, "ip", cliente.IP)
-			if err := s.almacen.RevocarSesionesUsuario(ctx, sesion.UsuarioID, modelos.MotivoReutilizacion); err != nil {
-				return modelos.RespuestaSesion{}, err
-			}
-		}
-		return modelos.RespuestaSesion{}, ErrSesionInvalida
-	}
-	if time.Now().After(sesion.ExpiraEn) {
-		return modelos.RespuestaSesion{}, ErrSesionInvalida
-	}
-
-	usuario, err := s.almacen.BuscarPorID(ctx, sesion.UsuarioID)
-	if errors.Is(err, modelos.ErrRegistroNoEncontrado) {
-		return modelos.RespuestaSesion{}, ErrSesionInvalida
-	}
+	usuario, err := s.buscarUsuarioDeSesion(ctx, sesion.UsuarioID)
 	if err != nil {
 		return modelos.RespuestaSesion{}, err
 	}
@@ -186,10 +134,11 @@ func (s *ServicioAutenticacion) Renovar(ctx context.Context, tokenRenovacion str
 	if err != nil {
 		return modelos.RespuestaSesion{}, err
 	}
-	if err := s.almacen.RotarSesion(ctx, sesion.ID, nueva); err != nil {
-		if errors.Is(err, modelos.ErrSesionYaRevocada) {
-			return modelos.RespuestaSesion{}, ErrSesionInvalida
-		}
+	err = s.almacen.RotarSesion(ctx, sesion.ID, nueva)
+	if errors.Is(err, modelos.ErrSesionYaRevocada) {
+		return modelos.RespuestaSesion{}, ErrSesionInvalida
+	}
+	if err != nil {
 		return modelos.RespuestaSesion{}, err
 	}
 
@@ -197,7 +146,7 @@ func (s *ServicioAutenticacion) Renovar(ctx context.Context, tokenRenovacion str
 }
 
 func (s *ServicioAutenticacion) CerrarSesion(ctx context.Context, tokenRenovacion string) error {
-	if tokenRenovacion == "" || len(tokenRenovacion) > longitudMaximaToken {
+	if !esTokenPlausible(tokenRenovacion) {
 		return nil
 	}
 
@@ -212,10 +161,7 @@ func (s *ServicioAutenticacion) CerrarSesion(ctx context.Context, tokenRenovacio
 }
 
 func (s *ServicioAutenticacion) Perfil(ctx context.Context, usuarioID int64) (modelos.PerfilUsuario, error) {
-	usuario, err := s.almacen.BuscarPorID(ctx, usuarioID)
-	if errors.Is(err, modelos.ErrRegistroNoEncontrado) {
-		return modelos.PerfilUsuario{}, ErrSesionInvalida
-	}
+	usuario, err := s.buscarUsuarioDeSesion(ctx, usuarioID)
 	if err != nil {
 		return modelos.PerfilUsuario{}, err
 	}
@@ -243,38 +189,134 @@ func (s *ServicioAutenticacion) CambiarContrasena(ctx context.Context, usuarioID
 		return modelos.RespuestaSesion{}, err
 	}
 	if actual == nueva {
-		return modelos.RespuestaSesion{}, fmt.Errorf("%w: la contraseña nueva debe ser distinta a la actual", ErrParametroInvalido)
+		return modelos.RespuestaSesion{}, errContrasenaRepetida
 	}
 
-	usuario, err := s.almacen.BuscarPorID(ctx, usuarioID)
-	if errors.Is(err, modelos.ErrRegistroNoEncontrado) {
-		return modelos.RespuestaSesion{}, ErrSesionInvalida
-	}
+	usuario, err := s.buscarUsuarioDeSesion(ctx, usuarioID)
 	if err != nil {
 		return modelos.RespuestaSesion{}, err
 	}
-
-	valida, err := seguridad.VerificarContrasena(actual, usuario.ContrasenaHash)
-	if err != nil {
+	if err := verificarContrasenaActual(usuario, actual); err != nil {
 		return modelos.RespuestaSesion{}, err
 	}
-	if !valida {
-		return modelos.RespuestaSesion{}, ErrContrasenaActual
-	}
-
-	hash, err := seguridad.GenerarHash(nueva)
-	if err != nil {
-		return modelos.RespuestaSesion{}, err
-	}
-	if err := s.almacen.ActualizarContrasena(ctx, usuario.ID, hash); err != nil {
-		return modelos.RespuestaSesion{}, err
-	}
-	if err := s.almacen.RevocarSesionesUsuario(ctx, usuario.ID, modelos.MotivoCambioContrasena); err != nil {
+	if err := s.reemplazarContrasena(ctx, usuario.ID, nueva); err != nil {
 		return modelos.RespuestaSesion{}, err
 	}
 
 	s.registro.Info("contraseña cambiada, sesiones anteriores cerradas", "usuario_id", usuario.ID)
 	return s.crearSesion(ctx, usuario, cliente)
+}
+
+func (s *ServicioAutenticacion) EliminarCuenta(ctx context.Context, usuarioID int64, contrasena string) error {
+	usuario, err := s.buscarUsuarioDeSesion(ctx, usuarioID)
+	if err != nil {
+		return err
+	}
+	if err := verificarContrasenaActual(usuario, contrasena); err != nil {
+		return err
+	}
+	if err := s.verificarQueNoEsUnicoAdministrador(ctx, usuario); err != nil {
+		return err
+	}
+	if err := s.almacen.Eliminar(ctx, usuario.ID); err != nil {
+		return err
+	}
+
+	s.registro.Info("cuenta eliminada por su titular", "usuario_id", usuario.ID)
+	return nil
+}
+
+func (s *ServicioAutenticacion) igualarTiempoDeRespuesta(contrasena string) {
+	_, _ = seguridad.VerificarContrasena(contrasena, s.hashFicticio)
+}
+
+func (s *ServicioAutenticacion) verificarIntento(ctx context.Context, usuario modelos.Usuario, contrasena string, cliente DatosCliente) error {
+	if estaBloqueado(usuario) {
+		return ErrCuentaBloqueada
+	}
+
+	valida, err := seguridad.VerificarContrasena(contrasena, usuario.ContrasenaHash)
+	if err != nil {
+		return err
+	}
+	if valida {
+		return nil
+	}
+
+	if err := s.almacen.RegistrarIntentoFallido(ctx, usuario.ID, maximoIntentosFallidos, duracionBloqueo); err != nil {
+		return err
+	}
+	s.registro.Warn("intento de inicio de sesión fallido", "usuario_id", usuario.ID, "ip", cliente.IP)
+	return ErrCredencialesInvalidas
+}
+
+func (s *ServicioAutenticacion) buscarSesionVigente(ctx context.Context, tokenRenovacion string, cliente DatosCliente) (modelos.Sesion, error) {
+	if !esTokenPlausible(tokenRenovacion) {
+		return modelos.Sesion{}, ErrSesionInvalida
+	}
+
+	sesion, err := s.almacen.BuscarSesionPorHash(ctx, seguridad.HashToken(tokenRenovacion))
+	if errors.Is(err, modelos.ErrRegistroNoEncontrado) {
+		return modelos.Sesion{}, ErrSesionInvalida
+	}
+	if err != nil {
+		return modelos.Sesion{}, err
+	}
+
+	if sesion.RevocadoEn != nil {
+		return modelos.Sesion{}, s.rechazarSesionRevocada(ctx, sesion, cliente)
+	}
+	if time.Now().After(sesion.ExpiraEn) {
+		return modelos.Sesion{}, ErrSesionInvalida
+	}
+	return sesion, nil
+}
+
+func (s *ServicioAutenticacion) rechazarSesionRevocada(ctx context.Context, sesion modelos.Sesion, cliente DatosCliente) error {
+	if !fueRotada(sesion) {
+		return ErrSesionInvalida
+	}
+
+	s.registro.Warn("reutilización de un token ya rotado, posible robo: se cierran todas las sesiones del usuario",
+		"usuario_id", sesion.UsuarioID, "ip", cliente.IP)
+	if err := s.almacen.RevocarSesionesUsuario(ctx, sesion.UsuarioID, modelos.MotivoReutilizacion); err != nil {
+		return err
+	}
+	return ErrSesionInvalida
+}
+
+func (s *ServicioAutenticacion) buscarUsuarioDeSesion(ctx context.Context, usuarioID int64) (modelos.Usuario, error) {
+	usuario, err := s.almacen.BuscarPorID(ctx, usuarioID)
+	if errors.Is(err, modelos.ErrRegistroNoEncontrado) {
+		return modelos.Usuario{}, ErrSesionInvalida
+	}
+	return usuario, err
+}
+
+func (s *ServicioAutenticacion) reemplazarContrasena(ctx context.Context, usuarioID int64, nueva string) error {
+	hash, err := seguridad.GenerarHash(nueva)
+	if err != nil {
+		return err
+	}
+	if err := s.almacen.ActualizarContrasena(ctx, usuarioID, hash); err != nil {
+		return err
+	}
+	return s.almacen.RevocarSesionesUsuario(ctx, usuarioID, modelos.MotivoCambioContrasena)
+}
+
+func (s *ServicioAutenticacion) verificarQueNoEsUnicoAdministrador(ctx context.Context, usuario modelos.Usuario) error {
+	if usuario.Rol != modelos.RolAdministrador {
+		return nil
+	}
+
+	total, err := s.almacen.ContarAdministradores(ctx)
+	if err != nil {
+		return err
+	}
+	if total <= 1 {
+		return errUnicoAdministrador
+	}
+	return nil
 }
 
 func (s *ServicioAutenticacion) crearSesion(ctx context.Context, usuario modelos.Usuario, cliente DatosCliente) (modelos.RespuestaSesion, error) {
@@ -297,8 +339,8 @@ func (s *ServicioAutenticacion) prepararSesion(usuarioID int64, cliente DatosCli
 		UsuarioID: usuarioID,
 		TokenHash: seguridad.HashToken(token),
 		ExpiraEn:  time.Now().Add(s.tokens.DuracionRenovacion()),
-		Agente:    truncarTexto(cliente.Agente, 255),
-		IP:        truncarTexto(cliente.IP, 45),
+		Agente:    truncarTexto(cliente.Agente, longitudMaximaAgente),
+		IP:        truncarTexto(cliente.IP, longitudMaximaIP),
 	}, token, nil
 }
 
@@ -316,83 +358,7 @@ func (s *ServicioAutenticacion) respuesta(usuario modelos.Usuario, tokenRenovaci
 	}, nil
 }
 
-func validarNombre(nombre string) (string, error) {
-	nombre = strings.Join(strings.Fields(nombre), " ")
-	longitud := utf8.RuneCountInString(nombre)
-	if longitud < longitudMinimaNombre || longitud > longitudMaximaNombre {
-		return "", fmt.Errorf("%w: el nombre debe tener entre %d y %d caracteres",
-			ErrParametroInvalido, longitudMinimaNombre, longitudMaximaNombre)
-	}
-	return nombre, nil
-}
-
-func validarCorreo(correo string) (string, error) {
-	correo = strings.ToLower(strings.TrimSpace(correo))
-	errCorreo := fmt.Errorf("%w: el correo no es válido", ErrParametroInvalido)
-
-	if correo == "" || len(correo) > longitudMaximaCorreo {
-		return "", errCorreo
-	}
-	direccion, err := mail.ParseAddress(correo)
-	if err != nil || direccion.Address != correo {
-		return "", errCorreo
-	}
-	arroba := strings.LastIndex(correo, "@")
-	if arroba < 1 || !strings.Contains(correo[arroba:], ".") {
-		return "", errCorreo
-	}
-	return correo, nil
-}
-
-func validarContrasena(contrasena string) error {
-	longitud := utf8.RuneCountInString(contrasena)
-	if longitud < longitudMinimaContrasena || longitud > longitudMaximaContrasena {
-		return fmt.Errorf("%w: la contraseña debe tener entre %d y %d caracteres",
-			ErrParametroInvalido, longitudMinimaContrasena, longitudMaximaContrasena)
-	}
-
-	tieneLetra, tieneNumero := false, false
-	for _, caracter := range contrasena {
-		switch {
-		case unicode.IsLetter(caracter):
-			tieneLetra = true
-		case unicode.IsDigit(caracter):
-			tieneNumero = true
-		}
-	}
-	if !tieneLetra || !tieneNumero {
-		return fmt.Errorf("%w: la contraseña debe tener al menos una letra y un número", ErrParametroInvalido)
-	}
-	return nil
-}
-
-func truncarTexto(texto string, maximo int) string {
-	runas := []rune(texto)
-	if len(runas) <= maximo {
-		return texto
-	}
-	return string(runas[:maximo])
-}
-
-func validarPolitica(acepta bool, version string) error {
-	if !acepta {
-		return fmt.Errorf("%w: debes aceptar la política de tratamiento de datos personales para crear tu cuenta", ErrParametroInvalido)
-	}
-	if version != modelos.VersionPolitica {
-		return fmt.Errorf("%w: la política de privacidad cambió, recarga la página para leerla y aceptarla", ErrConflicto)
-	}
-	return nil
-}
-
-func (s *ServicioAutenticacion) EliminarCuenta(ctx context.Context, usuarioID int64, contrasena string) error {
-	usuario, err := s.almacen.BuscarPorID(ctx, usuarioID)
-	if errors.Is(err, modelos.ErrRegistroNoEncontrado) {
-		return ErrSesionInvalida
-	}
-	if err != nil {
-		return err
-	}
-
+func verificarContrasenaActual(usuario modelos.Usuario, contrasena string) error {
 	valida, err := seguridad.VerificarContrasena(contrasena, usuario.ContrasenaHash)
 	if err != nil {
 		return err
@@ -400,21 +366,13 @@ func (s *ServicioAutenticacion) EliminarCuenta(ctx context.Context, usuarioID in
 	if !valida {
 		return ErrContrasenaActual
 	}
-
-	if usuario.Rol == modelos.RolAdministrador {
-		total, err := s.almacen.ContarAdministradores(ctx)
-		if err != nil {
-			return err
-		}
-		if total <= 1 {
-			return fmt.Errorf("%w: eres el único administrador, entrega ese rol a otra cuenta antes de eliminar la tuya", ErrConflicto)
-		}
-	}
-
-	if err := s.almacen.Eliminar(ctx, usuario.ID); err != nil {
-		return err
-	}
-
-	s.registro.Info("cuenta eliminada por su titular", "usuario_id", usuario.ID)
 	return nil
+}
+
+func estaBloqueado(usuario modelos.Usuario) bool {
+	return usuario.BloqueadoHasta != nil && usuario.BloqueadoHasta.After(time.Now())
+}
+
+func fueRotada(sesion modelos.Sesion) bool {
+	return sesion.Motivo != nil && *sesion.Motivo == modelos.MotivoRotada
 }

@@ -51,52 +51,36 @@ func NuevoServicioScraping(almacen AlmacenScraping, registro *slog.Logger, opcio
 	}
 }
 
+const tiempoCierreEjecucion = 10 * time.Second
+
+var (
+	errSinTerminosActivos = errors.New("no hay términos de búsqueda activos")
+	errTodasLasBusquedas  = errors.New("todas las búsquedas fallaron")
+)
+
+type tareaTienda struct {
+	tienda    modelos.Tienda
+	proveedor scraping.Proveedor
+	terminos  []string
+	fecha     time.Time
+}
+
+type resumenExtraccion struct {
+	procesados       int
+	terminosFallidos int
+}
+
 func (s *ServicioScraping) EjecutarTodo(ctx context.Context) error {
 	ctx, cancelar := context.WithTimeout(ctx, s.opciones.TiempoMaximo)
 	defer cancelar()
 
-	tiendas, err := s.almacen.TiendasActivas(ctx)
-	if err != nil {
-		return err
-	}
-
-	terminos, err := s.almacen.TerminosActivos(ctx)
-	if err != nil {
-		return err
-	}
-	if len(terminos) == 0 {
-		return errors.New("no hay términos de búsqueda activos")
-	}
-
 	fecha := s.fechaHoy()
-	s.registro.Info("scraping iniciado", "tiendas", len(tiendas), "terminos", len(terminos), "fecha", fecha.Format(time.DateOnly))
-
-	var (
-		grupo    sync.WaitGroup
-		mutex    sync.Mutex
-		fallidas []string
-	)
-
-	for _, tienda := range tiendas {
-		proveedor, existe := s.proveedores[tienda.Codigo]
-		if !existe {
-			s.registro.Warn("tienda sin proveedor configurado", "tienda", tienda.Codigo)
-			continue
-		}
-
-		grupo.Add(1)
-		go func(tienda modelos.Tienda, proveedor scraping.Proveedor) {
-			defer grupo.Done()
-			if err := s.ejecutarTienda(ctx, tienda, proveedor, terminos, fecha); err != nil {
-				mutex.Lock()
-				fallidas = append(fallidas, tienda.Codigo)
-				mutex.Unlock()
-			}
-		}(tienda, proveedor)
+	tareas, err := s.prepararTareas(ctx, fecha)
+	if err != nil {
+		return err
 	}
 
-	grupo.Wait()
-
+	fallidas := s.ejecutarTareas(ctx, tareas)
 	s.limpiarAntiguos(ctx, fecha)
 
 	if len(fallidas) > 0 {
@@ -106,112 +90,159 @@ func (s *ServicioScraping) EjecutarTodo(ctx context.Context) error {
 	return nil
 }
 
-func (s *ServicioScraping) ejecutarTienda(ctx context.Context, tienda modelos.Tienda, proveedor scraping.Proveedor, terminos []string, fecha time.Time) error {
+func (s *ServicioScraping) prepararTareas(ctx context.Context, fecha time.Time) ([]tareaTienda, error) {
+	tiendas, err := s.almacen.TiendasActivas(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	terminos, err := s.almacen.TerminosActivos(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(terminos) == 0 {
+		return nil, errSinTerminosActivos
+	}
+
+	s.registro.Info("scraping iniciado", "tiendas", len(tiendas), "terminos", len(terminos), "fecha", fecha.Format(time.DateOnly))
+
+	tareas := make([]tareaTienda, 0, len(tiendas))
+	for _, tienda := range tiendas {
+		proveedor, existe := s.proveedores[tienda.Codigo]
+		if !existe {
+			s.registro.Warn("tienda sin proveedor configurado", "tienda", tienda.Codigo)
+			continue
+		}
+		tareas = append(tareas, tareaTienda{tienda: tienda, proveedor: proveedor, terminos: terminos, fecha: fecha})
+	}
+	return tareas, nil
+}
+
+func (s *ServicioScraping) ejecutarTareas(ctx context.Context, tareas []tareaTienda) []string {
+	var (
+		grupo    sync.WaitGroup
+		mutex    sync.Mutex
+		fallidas []string
+	)
+
+	for _, tarea := range tareas {
+		grupo.Go(func() {
+			if err := s.ejecutarTienda(ctx, tarea); err == nil {
+				return
+			}
+			mutex.Lock()
+			defer mutex.Unlock()
+			fallidas = append(fallidas, tarea.tienda.Codigo)
+		})
+	}
+
+	grupo.Wait()
+	return fallidas
+}
+
+func (s *ServicioScraping) ejecutarTienda(ctx context.Context, tarea tareaTienda) error {
 	inicio := time.Now()
 
-	idEjecucion, err := s.almacen.IniciarEjecucion(ctx, tienda.ID)
+	idEjecucion, err := s.almacen.IniciarEjecucion(ctx, tarea.tienda.ID)
 	if err != nil {
-		s.registro.Error("no se pudo iniciar la ejecución", "tienda", tienda.Codigo, "error", err)
+		s.registro.Error("no se pudo iniciar la ejecución", "tienda", tarea.tienda.Codigo, "error", err)
 		return err
 	}
 
-	procesados, fallidos, errEjecucion := s.extraerYGuardar(ctx, tienda, proveedor, terminos, fecha)
+	resumen, errEjecucion := s.extraerYGuardar(ctx, tarea)
+	s.cerrarEjecucion(ctx, tarea.tienda, idEjecucion, resumen.procesados, errEjecucion)
+	s.registrarResultado(tarea, resumen, time.Since(inicio), errEjecucion)
+	return errEjecucion
+}
 
-	ctxFinal, cancelar := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+func (s *ServicioScraping) cerrarEjecucion(ctx context.Context, tienda modelos.Tienda, idEjecucion int64, procesados int, errEjecucion error) {
+	ctxCierre, cancelar := context.WithTimeout(context.WithoutCancel(ctx), tiempoCierreEjecucion)
 	defer cancelar()
-	if err := s.almacen.FinalizarEjecucion(ctxFinal, idEjecucion, procesados, errEjecucion); err != nil {
+
+	if err := s.almacen.FinalizarEjecucion(ctxCierre, idEjecucion, procesados, errEjecucion); err != nil {
 		s.registro.Error("no se pudo cerrar la ejecución", "tienda", tienda.Codigo, "error", err)
 	}
+}
 
+func (s *ServicioScraping) registrarResultado(tarea tareaTienda, resumen resumenExtraccion, duracion time.Duration, errEjecucion error) {
 	atributos := []any{
-		"tienda", tienda.Codigo,
-		"productos", procesados,
-		"busquedas_fallidas", fmt.Sprintf("%d/%d", fallidos, len(terminos)),
-		"duracion", time.Since(inicio).Round(time.Second).String(),
+		"tienda", tarea.tienda.Codigo,
+		"productos", resumen.procesados,
+		"busquedas_fallidas", fmt.Sprintf("%d/%d", resumen.terminosFallidos, len(tarea.terminos)),
+		"duracion", duracion.Round(time.Second).String(),
 	}
+
 	switch {
 	case errEjecucion != nil:
 		s.registro.Error("tienda con errores", append(atributos, "error", errEjecucion)...)
-	case fallidos > 0:
+	case resumen.terminosFallidos > 0:
 		s.registro.Warn("tienda completada parcialmente", atributos...)
 	default:
 		s.registro.Info("tienda completada", atributos...)
 	}
-
-	return errEjecucion
 }
 
-func (s *ServicioScraping) extraerYGuardar(ctx context.Context, tienda modelos.Tienda, proveedor scraping.Proveedor, terminos []string, fecha time.Time) (int, int, error) {
-	vistos := make(map[string]struct{})
-	pendientes := make([]scraping.ProductoExtraido, 0, s.opciones.TamanoLote)
-	procesados := 0
+func (s *ServicioScraping) extraerYGuardar(ctx context.Context, tarea tareaTienda) (resumenExtraccion, error) {
+	lote := nuevoLoteProductos(s.almacen, tarea.tienda.ID, tarea.fecha, s.opciones.TamanoLote)
+
+	terminosFallidos, err := s.buscarTerminos(ctx, tarea, lote)
+	if err == nil {
+		err = lote.guardar(ctx)
+	}
+	if err == nil && terminosFallidos == len(tarea.terminos) {
+		err = errTodasLasBusquedas
+	}
+	return resumenExtraccion{procesados: lote.procesados, terminosFallidos: terminosFallidos}, err
+}
+
+func (s *ServicioScraping) buscarTerminos(ctx context.Context, tarea tareaTienda, lote *loteProductos) (int, error) {
+	limite := s.limiteBusqueda(tarea.tienda)
 	terminosFallidos := 0
 	limitesSeguidos := 0
 
-	limite := s.opciones.LimitePorTermino
-	if tienda.LimiteBusqueda > 0 {
-		limite = int(tienda.LimiteBusqueda)
-	}
-
-	guardar := func() error {
-		if len(pendientes) == 0 {
-			return nil
+	for _, termino := range tarea.terminos {
+		productos, err := tarea.proveedor.Buscar(ctx, termino, limite)
+		if err != nil && ctx.Err() != nil {
+			return terminosFallidos, ctx.Err()
 		}
-		if err := s.almacen.GuardarLote(ctx, tienda.ID, fecha, pendientes); err != nil {
-			return err
-		}
-		procesados += len(pendientes)
-		pendientes = pendientes[:0]
-		return nil
-	}
-
-	for _, termino := range terminos {
-		productos, err := proveedor.Buscar(ctx, termino, limite)
 		if err != nil {
-			if ctx.Err() != nil {
-				return procesados, terminosFallidos, ctx.Err()
-			}
 			terminosFallidos++
-			s.registro.Warn("búsqueda fallida", "tienda", tienda.Codigo, "termino", termino, "error", err)
+			s.registro.Warn("búsqueda fallida", "tienda", tarea.tienda.Codigo, "termino", termino, "error", err)
 		}
 
-		if errors.Is(err, scraping.ErrLimiteExcedido) {
-			limitesSeguidos++
-		} else {
-			limitesSeguidos = 0
+		limitesSeguidos = contarLimitesSeguidos(limitesSeguidos, err)
+		if err := lote.agregar(ctx, productos); err != nil {
+			return terminosFallidos, err
 		}
-
-		for _, producto := range productos {
-			if _, repetido := vistos[producto.SkuExterno]; repetido {
-				continue
-			}
-			vistos[producto.SkuExterno] = struct{}{}
-			pendientes = append(pendientes, producto)
-
-			if len(pendientes) >= s.opciones.TamanoLote {
-				if err := guardar(); err != nil {
-					return procesados, terminosFallidos, err
-				}
-			}
-		}
-
 		if limitesSeguidos >= s.opciones.UmbralCorte {
-			s.registro.Warn("cortacircuitos activado: se detiene la tienda hasta la próxima ejecución",
-				"tienda", tienda.Codigo, "limites_seguidos", limitesSeguidos)
-			if err := guardar(); err != nil {
-				return procesados, terminosFallidos, err
-			}
-			return procesados, terminosFallidos, fmt.Errorf("cortacircuitos: %d búsquedas seguidas limitadas por la tienda", limitesSeguidos)
+			return terminosFallidos, s.activarCortacircuitos(ctx, tarea.tienda, lote, limitesSeguidos)
 		}
 	}
+	return terminosFallidos, nil
+}
 
-	if err := guardar(); err != nil {
-		return procesados, terminosFallidos, err
+func (s *ServicioScraping) activarCortacircuitos(ctx context.Context, tienda modelos.Tienda, lote *loteProductos, limitesSeguidos int) error {
+	s.registro.Warn("cortacircuitos activado: se detiene la tienda hasta la próxima ejecución",
+		"tienda", tienda.Codigo, "limites_seguidos", limitesSeguidos)
+
+	if err := lote.guardar(ctx); err != nil {
+		return err
 	}
-	if terminosFallidos == len(terminos) {
-		return procesados, terminosFallidos, errors.New("todas las búsquedas fallaron")
+	return fmt.Errorf("cortacircuitos: %d búsquedas seguidas limitadas por la tienda", limitesSeguidos)
+}
+
+func (s *ServicioScraping) limiteBusqueda(tienda modelos.Tienda) int {
+	if tienda.LimiteBusqueda > 0 {
+		return int(tienda.LimiteBusqueda)
 	}
-	return procesados, terminosFallidos, nil
+	return s.opciones.LimitePorTermino
+}
+
+func contarLimitesSeguidos(actuales int, errBusqueda error) int {
+	if errors.Is(errBusqueda, scraping.ErrLimiteExcedido) {
+		return actuales + 1
+	}
+	return 0
 }
 
 func (s *ServicioScraping) limpiarAntiguos(ctx context.Context, fecha time.Time) {

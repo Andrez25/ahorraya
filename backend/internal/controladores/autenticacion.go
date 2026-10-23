@@ -54,8 +54,14 @@ func (c *ControladorAutenticacion) Registrar(ctx *gin.Context) {
 		return
 	}
 
-	sesion, err := c.servicio.Registrar(ctx.Request.Context(), solicitud.Nombre, solicitud.Correo, solicitud.Contrasena,
-		solicitud.AceptaPolitica, solicitud.VersionPolitica, datosCliente(ctx))
+	datos := servicios.DatosRegistro{
+		Nombre:          solicitud.Nombre,
+		Correo:          solicitud.Correo,
+		Contrasena:      solicitud.Contrasena,
+		AceptaPolitica:  solicitud.AceptaPolitica,
+		VersionPolitica: solicitud.VersionPolitica,
+	}
+	sesion, err := c.servicio.Registrar(ctx.Request.Context(), datos, datosCliente(ctx))
 	if err != nil {
 		responderError(ctx, c.registro, err)
 		return

@@ -107,11 +107,8 @@ func (s *ServicioListas) Eliminar(ctx context.Context, usuarioID, listaID int64)
 }
 
 func (s *ServicioListas) GuardarItem(ctx context.Context, usuarioID, listaID, productoID int64, cantidad int) (bool, error) {
-	if productoID < 1 {
-		return false, fmt.Errorf("%w: producto_id no válido", ErrParametroInvalido)
-	}
-	if cantidad < cantidadMinima || cantidad > cantidadMaxima {
-		return false, fmt.Errorf("%w: la cantidad debe estar entre %d y %d", ErrParametroInvalido, cantidadMinima, cantidadMaxima)
+	if err := validarItem(productoID, cantidad); err != nil {
+		return false, err
 	}
 	if _, err := s.obtenerPropia(ctx, usuarioID, listaID); err != nil {
 		return false, err
@@ -122,22 +119,30 @@ func (s *ServicioListas) GuardarItem(ctx context.Context, usuarioID, listaID, pr
 		return false, err
 	}
 	if !existe {
-		total, err := s.almacen.ContarItems(ctx, listaID)
-		if err != nil {
+		if err := s.verificarCupoItems(ctx, listaID); err != nil {
 			return false, err
-		}
-		if total >= maximoItemsPorLista {
-			return false, ErrLimiteItems
 		}
 	}
 
-	if err := s.almacen.GuardarItem(ctx, listaID, productoID, cantidad); err != nil {
-		if errors.Is(err, modelos.ErrRegistroNoEncontrado) {
-			return false, fmt.Errorf("%w: el producto %d no existe", ErrNoEncontrado, productoID)
-		}
+	err = s.almacen.GuardarItem(ctx, listaID, productoID, cantidad)
+	if errors.Is(err, modelos.ErrRegistroNoEncontrado) {
+		return false, fmt.Errorf("%w: el producto %d no existe", ErrNoEncontrado, productoID)
+	}
+	if err != nil {
 		return false, err
 	}
 	return !existe, nil
+}
+
+func (s *ServicioListas) verificarCupoItems(ctx context.Context, listaID int64) error {
+	total, err := s.almacen.ContarItems(ctx, listaID)
+	if err != nil {
+		return err
+	}
+	if total >= maximoItemsPorLista {
+		return ErrLimiteItems
+	}
+	return nil
 }
 
 func (s *ServicioListas) QuitarItem(ctx context.Context, usuarioID, listaID, productoID int64) error {
@@ -194,37 +199,85 @@ type claveOferta struct {
 	tienda     string
 }
 
+type indiceOfertas struct {
+	precios       map[claveOferta]int64
+	nombresTienda map[string]string
+	ordenTiendas  []string
+}
+
 func calcularComparacion(items []modelos.ItemLista, ofertas []modelos.OfertaItem) modelos.ComparacionLista {
-	precios := make(map[claveOferta]int64, len(ofertas))
-	nombresTienda := make(map[string]string)
-	ordenTiendas := make([]string, 0)
+	indice := indexarOfertas(ofertas)
+	tiendas := calcularTotalesPorTienda(items, indice)
+	ordenarTiendas(tiendas)
+
+	resultado := modelos.ComparacionLista{
+		TotalItems:     len(items),
+		Tiendas:        tiendas,
+		CompraDividida: calcularCompraDividida(items, indice),
+	}
+	completarAhorros(&resultado)
+	return resultado
+}
+
+func indexarOfertas(ofertas []modelos.OfertaItem) indiceOfertas {
+	indice := indiceOfertas{
+		precios:       make(map[claveOferta]int64, len(ofertas)),
+		nombresTienda: make(map[string]string),
+		ordenTiendas:  make([]string, 0),
+	}
 
 	for _, oferta := range ofertas {
 		clave := claveOferta{oferta.ProductoID, oferta.TiendaCodigo}
-		if actual, existe := precios[clave]; !existe || oferta.Precio < actual {
-			precios[clave] = oferta.Precio
+		if actual, existe := indice.precios[clave]; !existe || oferta.Precio < actual {
+			indice.precios[clave] = oferta.Precio
 		}
-		if _, existe := nombresTienda[oferta.TiendaCodigo]; !existe {
-			nombresTienda[oferta.TiendaCodigo] = oferta.TiendaNombre
-			ordenTiendas = append(ordenTiendas, oferta.TiendaCodigo)
+		if _, existe := indice.nombresTienda[oferta.TiendaCodigo]; !existe {
+			indice.nombresTienda[oferta.TiendaCodigo] = oferta.TiendaNombre
+			indice.ordenTiendas = append(indice.ordenTiendas, oferta.TiendaCodigo)
 		}
 	}
+	return indice
+}
 
-	tiendas := make([]modelos.TotalTienda, 0, len(ordenTiendas))
-	for _, codigo := range ordenTiendas {
-		total := modelos.TotalTienda{Codigo: codigo, Nombre: nombresTienda[codigo], Faltantes: []string{}}
-		for _, item := range items {
-			if precio, existe := precios[claveOferta{item.ID, codigo}]; existe {
-				total.Total += precio * int64(item.Cantidad)
-				total.ItemsEncontrados++
-			} else {
-				total.Faltantes = append(total.Faltantes, item.Nombre)
-			}
+func (i indiceOfertas) precio(productoID int64, tienda string) (int64, bool) {
+	precio, existe := i.precios[claveOferta{productoID, tienda}]
+	return precio, existe
+}
+
+func (i indiceOfertas) mejorOferta(productoID int64) (tienda string, precio int64, existe bool) {
+	for _, codigo := range i.ordenTiendas {
+		precioTienda, tieneOferta := i.precio(productoID, codigo)
+		if tieneOferta && (!existe || precioTienda < precio) {
+			tienda, precio, existe = codigo, precioTienda, true
 		}
-		total.Completa = len(total.Faltantes) == 0 && len(items) > 0
-		tiendas = append(tiendas, total)
 	}
+	return tienda, precio, existe
+}
 
+func calcularTotalesPorTienda(items []modelos.ItemLista, indice indiceOfertas) []modelos.TotalTienda {
+	tiendas := make([]modelos.TotalTienda, 0, len(indice.ordenTiendas))
+	for _, codigo := range indice.ordenTiendas {
+		tiendas = append(tiendas, calcularTotalTienda(items, indice, codigo))
+	}
+	return tiendas
+}
+
+func calcularTotalTienda(items []modelos.ItemLista, indice indiceOfertas, codigo string) modelos.TotalTienda {
+	total := modelos.TotalTienda{Codigo: codigo, Nombre: indice.nombresTienda[codigo], Faltantes: []string{}}
+	for _, item := range items {
+		precio, existe := indice.precio(item.ID, codigo)
+		if !existe {
+			total.Faltantes = append(total.Faltantes, item.Nombre)
+			continue
+		}
+		total.Total += precio * int64(item.Cantidad)
+		total.ItemsEncontrados++
+	}
+	total.Completa = len(total.Faltantes) == 0 && len(items) > 0
+	return total
+}
+
+func ordenarTiendas(tiendas []modelos.TotalTienda) {
 	sort.SliceStable(tiendas, func(i, j int) bool {
 		a, b := tiendas[i], tiendas[j]
 		if a.Completa != b.Completa {
@@ -235,57 +288,64 @@ func calcularComparacion(items []modelos.ItemLista, ofertas []modelos.OfertaItem
 		}
 		return a.Total < b.Total
 	})
+}
 
+func calcularCompraDividida(items []modelos.ItemLista, indice indiceOfertas) modelos.CompraDividida {
 	dividida := modelos.CompraDividida{Detalle: []modelos.CompraItem{}, SinPrecio: []string{}}
 	for _, item := range items {
-		mejorTienda := ""
-		var mejorPrecio int64
-		for _, codigo := range ordenTiendas {
-			precio, existe := precios[claveOferta{item.ID, codigo}]
-			if existe && (mejorTienda == "" || precio < mejorPrecio) {
-				mejorTienda, mejorPrecio = codigo, precio
-			}
-		}
-		if mejorTienda == "" {
+		tienda, precio, existe := indice.mejorOferta(item.ID)
+		if !existe {
 			dividida.SinPrecio = append(dividida.SinPrecio, item.Nombre)
 			continue
 		}
 
-		subtotal := mejorPrecio * int64(item.Cantidad)
+		subtotal := precio * int64(item.Cantidad)
 		dividida.Total += subtotal
 		dividida.Detalle = append(dividida.Detalle, modelos.CompraItem{
 			ProductoID:     item.ID,
 			Nombre:         item.Nombre,
 			Cantidad:       item.Cantidad,
-			TiendaCodigo:   mejorTienda,
-			TiendaNombre:   nombresTienda[mejorTienda],
-			PrecioUnitario: mejorPrecio,
+			TiendaCodigo:   tienda,
+			TiendaNombre:   indice.nombresTienda[tienda],
+			PrecioUnitario: precio,
 			Subtotal:       subtotal,
 		})
 	}
+	return dividida
+}
 
-	resultado := modelos.ComparacionLista{
-		TotalItems:     len(items),
-		Tiendas:        tiendas,
-		CompraDividida: dividida,
+func completarAhorros(resultado *modelos.ComparacionLista) {
+	completas := filtrarTiendasCompletas(resultado.Tiendas)
+	if len(completas) == 0 {
+		return
 	}
 
+	mejor := completas[0]
+	resultado.MejorTienda = &mejor
+	resultado.AhorroMaximo = completas[len(completas)-1].Total - mejor.Total
+	if len(resultado.CompraDividida.SinPrecio) == 0 {
+		resultado.CompraDividida.AhorroFrenteMejorTienda = mejor.Total - resultado.CompraDividida.Total
+	}
+}
+
+func filtrarTiendasCompletas(tiendas []modelos.TotalTienda) []modelos.TotalTienda {
 	completas := make([]modelos.TotalTienda, 0, len(tiendas))
 	for _, tienda := range tiendas {
 		if tienda.Completa {
 			completas = append(completas, tienda)
 		}
 	}
-	if len(completas) > 0 {
-		mejor := completas[0]
-		resultado.MejorTienda = &mejor
-		resultado.AhorroMaximo = completas[len(completas)-1].Total - mejor.Total
-		if len(dividida.SinPrecio) == 0 {
-			resultado.CompraDividida.AhorroFrenteMejorTienda = mejor.Total - dividida.Total
-		}
-	}
+	return completas
+}
 
-	return resultado
+func validarItem(productoID int64, cantidad int) error {
+	if productoID < 1 {
+		return fmt.Errorf("%w: producto_id no válido", ErrParametroInvalido)
+	}
+	if cantidad < cantidadMinima || cantidad > cantidadMaxima {
+		return fmt.Errorf("%w: la cantidad debe estar entre %d y %d", ErrParametroInvalido, cantidadMinima, cantidadMaxima)
+	}
+	return nil
 }
 
 func validarNombreLista(nombre string) (string, error) {

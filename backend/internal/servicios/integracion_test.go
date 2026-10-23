@@ -166,11 +166,11 @@ func TestAutenticacionContraPostgres(t *testing.T) {
 	}
 	cliente := DatosCliente{Agente: "go-test", IP: "127.0.0.1"}
 
-	sesion, err := servicio.Registrar(ctx, "Ana", "ana@correo.com", "ClavePrueba123", true, modelos.VersionPolitica, cliente)
+	sesion, err := servicio.Registrar(ctx, datosRegistroAna("ana@correo.com"), cliente)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := servicio.Registrar(ctx, "Ana", "ANA@correo.com", "ClavePrueba123", true, modelos.VersionPolitica, cliente); !errors.Is(err, ErrCorreoRegistrado) {
+	if _, err := servicio.Registrar(ctx, datosRegistroAna("ANA@correo.com"), cliente); !errors.Is(err, ErrCorreoRegistrado) {
 		t.Fatalf("correo repetido: %v", err)
 	}
 
@@ -285,5 +285,15 @@ func TestCatalogoFavoritosYListasContraPostgres(t *testing.T) {
 	}
 	if err := listas.Eliminar(ctx, usuario.ID, lista.ID); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func datosRegistroAna(correo string) DatosRegistro {
+	return DatosRegistro{
+		Nombre:          "Ana",
+		Correo:          correo,
+		Contrasena:      "ClavePrueba123",
+		AceptaPolitica:  true,
+		VersionPolitica: modelos.VersionPolitica,
 	}
 }

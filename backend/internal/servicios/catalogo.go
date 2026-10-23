@@ -76,11 +76,11 @@ func (s *ServicioCatalogo) Buscar(ctx context.Context, parametros ParametrosBusq
 	if !ordenesValidos[parametros.Orden] {
 		return nil, modelos.Paginacion{}, fmt.Errorf("%w: orden debe ser precio_asc, precio_desc, precio_unidad o nombre", ErrParametroInvalido)
 	}
-	unidad := strings.ToLower(strings.TrimSpace(parametros.Unidad))
+	unidad := normalizarCodigo(parametros.Unidad)
 	if !unidadesValidas[unidad] {
 		return nil, modelos.Paginacion{}, fmt.Errorf("%w: unidad debe ser kg, l o und", ErrParametroInvalido)
 	}
-	tienda := strings.ToLower(strings.TrimSpace(parametros.Tienda))
+	tienda := normalizarCodigo(parametros.Tienda)
 	if len(tienda) > longitudMaximaTienda {
 		return nil, modelos.Paginacion{}, fmt.Errorf("%w: tienda no válida", ErrParametroInvalido)
 	}
@@ -194,4 +194,8 @@ func nuevaPaginacion(pagina, tamano int, total int64) modelos.Paginacion {
 		Total:        total,
 		TotalPaginas: int((total + int64(tamano) - 1) / int64(tamano)),
 	}
+}
+
+func normalizarCodigo(codigo string) string {
+	return strings.ToLower(strings.TrimSpace(codigo))
 }
