@@ -16,7 +16,7 @@ export default function ComparacionDeLista({ comparacion }: Props) {
       {mejor ? (
         <div className="mt-4">
           <p className="text-tinta-suave">Comprando todo en una sola tienda, la más barata es</p>
-          <p className="mt-1 inline-block rounded-full bg-marcador px-5 py-2 text-3xl font-semibold tabular-nums text-sobre-marcador">
+          <p className="mt-1 inline-block rounded-full border-2 border-ahorro px-5 py-2 text-3xl font-semibold tabular-nums text-ahorro">
             {mejor.nombre}: {pesos(mejor.total)}
           </p>
           {ahorro > 0 && <p className="mt-2 font-semibold text-ahorro">Ahorras hasta {pesos(ahorro)} frente a la más cara.</p>}

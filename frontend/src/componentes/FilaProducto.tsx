@@ -43,7 +43,7 @@ export default function FilaProducto({ producto, masBarato, destacarPorUnidad }:
       </div>
 
       <div className="shrink-0 text-right sm:ml-auto">
-        {masBarato && <span className="etiqueta-marcador mb-1">Más barato</span>}
+        {masBarato && <span className="etiqueta-ahorro mb-1">Más barato</span>}
         {principalEsUnidad ? (
           <>
             <p className="text-2xl font-semibold tabular-nums">

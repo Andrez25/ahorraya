@@ -10,22 +10,32 @@ interface Props {
   precio: number
 }
 
-type Panel = 'lista' | 'alerta' | null
+type Panel = 'lista' | 'alerta'
 
-const boton = 'boton-chico'
+const BOTONES_PANEL: { panel: Panel; etiqueta: string }[] = [
+  { panel: 'lista', etiqueta: 'Agregar a lista' },
+  { panel: 'alerta', etiqueta: 'Avisarme si baja' },
+]
+
+const CLASE_FAVORITO_ACTIVO = 'border-transparent bg-marcador text-sobre-marcador'
+const MENSAJE_ERROR_FAVORITOS = 'No pudimos actualizar tus favoritos.'
 
 export default function AccionesProducto({ productoId, precio }: Props) {
   const { estado } = useSesion()
-  const [panel, setPanel] = useState<Panel>(null)
-  const ids = useIdsFavoritos()
-  const alternar = useAlternarFavorito()
+  const [panelAbierto, setPanelAbierto] = useState<Panel | null>(null)
+  const idsFavoritos = useIdsFavoritos()
+  const alternarFavorito = useAlternarFavorito()
 
   if (estado !== 'autenticado') return null
 
-  const esFavorito = ids.data?.includes(productoId) ?? false
+  const esFavorito = idsFavoritos.data?.includes(productoId) ?? false
 
-  function abrir(destino: Exclude<Panel, null>) {
-    setPanel((actual) => (actual === destino ? null : destino))
+  function alternarPanel(panel: Panel) {
+    setPanelAbierto((actual) => (actual === panel ? null : panel))
+  }
+
+  function cerrarPanel() {
+    setPanelAbierto(null)
   }
 
   return (
@@ -34,27 +44,32 @@ export default function AccionesProducto({ productoId, precio }: Props) {
         <button
           type="button"
           aria-pressed={esFavorito}
-          disabled={alternar.isPending}
-          onClick={() => alternar.mutate({ productoId, esFavorito })}
-          className={`${boton} ${esFavorito ? 'border-transparent bg-marcador text-sobre-marcador' : ''}`}
+          disabled={alternarFavorito.isPending}
+          onClick={() => alternarFavorito.mutate({ productoId, esFavorito })}
+          className={`boton-chico ${esFavorito ? CLASE_FAVORITO_ACTIVO : ''}`}
         >
           {esFavorito ? 'Guardado' : 'Guardar'}
         </button>
-        <button type="button" aria-expanded={panel === 'lista'} onClick={() => abrir('lista')} className={boton}>
-          Agregar a lista
-        </button>
-        <button type="button" aria-expanded={panel === 'alerta'} onClick={() => abrir('alerta')} className={boton}>
-          Avisarme si baja
-        </button>
+        {BOTONES_PANEL.map(({ panel, etiqueta }) => (
+          <button
+            key={panel}
+            type="button"
+            aria-expanded={panelAbierto === panel}
+            onClick={() => alternarPanel(panel)}
+            className="boton-chico"
+          >
+            {etiqueta}
+          </button>
+        ))}
       </div>
 
-      {alternar.isError && (
+      {alternarFavorito.isError && (
         <p className="mt-2 text-sm font-semibold text-alerta" role="alert">
-          {mensajeDeError(alternar.error, 'No pudimos actualizar tus favoritos.')}
+          {mensajeDeError(alternarFavorito.error, MENSAJE_ERROR_FAVORITOS)}
         </p>
       )}
-      {panel === 'lista' && <PanelAgregarALista productoId={productoId} alCerrar={() => setPanel(null)} />}
-      {panel === 'alerta' && <PanelAlerta productoId={productoId} precio={precio} alCerrar={() => setPanel(null)} />}
+      {panelAbierto === 'lista' && <PanelAgregarALista productoId={productoId} alCerrar={cerrarPanel} />}
+      {panelAbierto === 'alerta' && <PanelAlerta productoId={productoId} precio={precio} alCerrar={cerrarPanel} />}
     </div>
   )
 }

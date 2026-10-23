@@ -65,7 +65,7 @@ export default function Inicio() {
           <button
             type="submit"
             aria-label="Buscar precios"
-            className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-marcador text-sobre-marcador shadow-[var(--sombra-marcador)] transition hover:brightness-95 active:translate-y-px"
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primario text-sobre-primario transition hover:brightness-110 active:translate-y-px"
           >
             <IconoFlecha className="h-5 w-5" />
           </button>

@@ -29,17 +29,17 @@ export default function Diseno() {
   if (estado === 'anonimo') elementos.push({ a: '/ingresar', texto: 'Ingresar', Icono: IconoUsuario, alFinal: true })
 
   return (
-    <div className="flex min-h-screen flex-col md:pl-20">
+    <div className="flex min-h-screen flex-col md:pl-24">
       <a
         href="#contenido"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-30 focus:rounded-full focus:bg-marcador focus:px-4 focus:py-2 focus:text-sobre-marcador"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-30 focus:rounded-full focus:bg-primario focus:px-4 focus:py-2 focus:text-sobre-primario"
       >
         Saltar al contenido
       </a>
 
       <nav
         aria-label="Cuenta"
-        className="fixed inset-x-3 bottom-3 z-20 flex items-center justify-around gap-1 rounded-full bg-superficie p-1.5 shadow-[var(--sombra-grande)] md:inset-x-auto md:inset-y-0 md:bottom-0 md:left-0 md:w-20 md:flex-col md:justify-start md:gap-2 md:rounded-none md:px-0 md:py-4 md:shadow-none"
+        className="fixed inset-x-3 bottom-3 z-20 flex items-center justify-around gap-1 rounded-full bg-barra-lateral p-1.5 shadow-[var(--sombra-grande)] md:inset-x-auto md:inset-y-0 md:bottom-0 md:left-0 md:w-24 md:flex-col md:justify-start md:gap-1 md:rounded-none md:px-0 md:py-6 md:shadow-none"
       >
         {elementos.map(({ a, texto, Icono, fin, alFinal }) => (
           <NavLink
@@ -49,11 +49,18 @@ export default function Diseno() {
             aria-label={texto}
             title={texto}
             className={({ isActive }) =>
-              `grid h-12 w-12 place-items-center rounded-[20px] transition hover:bg-papel md:h-auto md:w-full md:grid-rows-[auto_auto] md:gap-1 md:rounded-2xl md:py-2.5 md:text-[11px] md:font-medium ${isActive ? 'bg-papel' : ''} ${alFinal ? 'md:mt-auto' : ''}`
+              `relative grid h-12 w-12 place-items-center rounded-[20px] text-barra-lateral-fg transition hover:text-barra-lateral-fg-activo md:h-auto md:w-full md:grid-rows-[auto_auto] md:gap-1.5 md:rounded-none md:border-l-2 md:border-transparent md:py-3 md:text-[10px] md:font-semibold md:uppercase md:tracking-wider ${isActive ? 'text-barra-lateral-fg-activo md:border-ahorro' : ''} ${alFinal ? 'md:mt-auto' : ''}`
             }
           >
-            <Icono />
-            <span className="hidden md:block">{texto}</span>
+            {({ isActive }) => (
+              <>
+                <Icono />
+                <span className="hidden md:block">{texto}</span>
+                {isActive && (
+                  <span className="absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-ahorro md:hidden" />
+                )}
+              </>
+            )}
           </NavLink>
         ))}
       </nav>
