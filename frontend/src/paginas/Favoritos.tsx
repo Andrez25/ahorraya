@@ -4,10 +4,11 @@ import AvisoError from '../componentes/AvisoError'
 import FilaFavorito from '../componentes/FilaFavorito'
 import Paginador from '../componentes/Paginador'
 import { mensajeDeError } from '../lib/errores'
+import { leerPagina } from '../lib/busqueda'
 
 export default function Favoritos() {
   const [parametros, fijarParametros] = useSearchParams()
-  const pagina = Math.max(1, Number(parametros.get('pagina')) || 1)
+  const pagina = leerPagina(parametros.get('pagina'))
   const consulta = useFavoritos(pagina)
 
   const datos = consulta.data?.datos ?? []

@@ -2,7 +2,17 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useCrearLista, useGuardarItem, useListas } from '../api/cuenta'
+import type { Lista } from '../api/tipos'
 import { mensajeDeError } from '../lib/errores'
+import {
+  CANTIDAD_MAXIMA,
+  CANTIDAD_MINIMA,
+  LONGITUD_MAXIMA_NOMBRE_LISTA,
+  esCantidadValida,
+  normalizarEspacios,
+  validarNombreLista,
+} from '../lib/validacion'
+import Selector from './Selector'
 
 interface Props {
   productoId: number
@@ -14,6 +24,21 @@ interface Aviso {
   nombre: string
 }
 
+const OPCION_LISTA_NUEVA = 'nueva'
+
+function validarFormulario(cantidad: number, esNueva: boolean, nombreNueva: string): string | null {
+  if (!esCantidadValida(cantidad)) return `La cantidad debe ser un número entre ${CANTIDAD_MINIMA} y ${CANTIDAD_MAXIMA}.`
+  if (esNueva) return validarNombreLista(nombreNueva)
+  return null
+}
+
+function opcionesDeListas(listas: Lista[]) {
+  return [
+    ...listas.map((lista) => ({ valor: String(lista.id), texto: lista.nombre })),
+    { valor: OPCION_LISTA_NUEVA, texto: 'Lista nueva…' },
+  ]
+}
+
 export default function PanelAgregarALista({ productoId, alCerrar }: Props) {
   const listas = useListas()
   const crear = useCrearLista()
@@ -22,12 +47,25 @@ export default function PanelAgregarALista({ productoId, alCerrar }: Props) {
   const existentes = listas.data?.datos ?? []
   const [seleccion, setSeleccion] = useState('')
   const [nombreNueva, setNombreNueva] = useState('')
-  const [cantidad, setCantidad] = useState('1')
+  const [cantidad, setCantidad] = useState(String(CANTIDAD_MINIMA))
   const [error, setError] = useState<string | null>(null)
   const [aviso, setAviso] = useState<Aviso | null>(null)
 
-  const elegida = seleccion || (existentes[0] ? String(existentes[0].id) : 'nueva')
-  const esNueva = elegida === 'nueva'
+  const elegida = seleccion || (existentes[0] ? String(existentes[0].id) : OPCION_LISTA_NUEVA)
+  const esNueva = elegida === OPCION_LISTA_NUEVA
+  const estaOcupado = crear.isPending || guardar.isPending
+
+  async function obtenerListaDestino(): Promise<Aviso> {
+    if (!esNueva) {
+      const listaId = Number(elegida)
+      return { listaId, nombre: existentes.find((lista) => lista.id === listaId)?.nombre ?? '' }
+    }
+
+    const nueva = await crear.mutateAsync(normalizarEspacios(nombreNueva))
+    setSeleccion(String(nueva.id))
+    setNombreNueva('')
+    return { listaId: nueva.id, nombre: nueva.nombre }
+  }
 
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
@@ -35,57 +73,31 @@ export default function PanelAgregarALista({ productoId, alCerrar }: Props) {
     setAviso(null)
 
     const unidades = Number(cantidad)
-    if (!Number.isInteger(unidades) || unidades < 1 || unidades > 99) {
-      setError('La cantidad debe ser un número entre 1 y 99.')
-      return
-    }
-
-    const nombre = nombreNueva.trim().replace(/\s+/g, ' ')
-    if (esNueva && (nombre.length < 1 || nombre.length > 100)) {
-      setError('Escribe un nombre para la lista nueva (máximo 100 caracteres).')
+    const problema = validarFormulario(unidades, esNueva, nombreNueva)
+    if (problema) {
+      setError(problema)
       return
     }
 
     try {
-      let listaId = Number(elegida)
-      let nombreLista = existentes.find((lista) => lista.id === listaId)?.nombre ?? ''
-      if (esNueva) {
-        const nueva = await crear.mutateAsync(nombre)
-        listaId = nueva.id
-        nombreLista = nueva.nombre
-        setSeleccion(String(nueva.id))
-        setNombreNueva('')
-      }
-      await guardar.mutateAsync({ listaId, productoId, cantidad: unidades })
-      setAviso({ listaId, nombre: nombreLista })
+      const destino = await obtenerListaDestino()
+      await guardar.mutateAsync({ listaId: destino.listaId, productoId, cantidad: unidades })
+      setAviso(destino)
     } catch (falla) {
       setError(mensajeDeError(falla, 'No pudimos agregar el producto a la lista.'))
     }
   }
 
-  const ocupado = crear.isPending || guardar.isPending
-
   return (
     <form onSubmit={enviar} noValidate className="mt-3 rounded-[20px] bg-papel p-3">
       <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <label htmlFor={`lista-${productoId}`} className="mb-1 block text-sm font-semibold">
-            Lista
-          </label>
-          <select
-            id={`lista-${productoId}`}
-            value={elegida}
-            onChange={(evento) => setSeleccion(evento.target.value)}
-            className="campo campo-chico"
-          >
-            {existentes.map((lista) => (
-              <option key={lista.id} value={lista.id}>
-                {lista.nombre}
-              </option>
-            ))}
-            <option value="nueva">Lista nueva…</option>
-          </select>
-        </div>
+        <Selector
+          id={`lista-${productoId}`}
+          etiqueta="Lista"
+          valor={elegida}
+          opciones={opcionesDeListas(existentes)}
+          alCambiar={setSeleccion}
+        />
 
         {esNueva && (
           <div>
@@ -96,7 +108,7 @@ export default function PanelAgregarALista({ productoId, alCerrar }: Props) {
               id={`nombre-lista-${productoId}`}
               value={nombreNueva}
               onChange={(evento) => setNombreNueva(evento.target.value)}
-              maxLength={100}
+              maxLength={LONGITUD_MAXIMA_NOMBRE_LISTA}
               className="campo campo-chico"
             />
           </div>
@@ -109,20 +121,16 @@ export default function PanelAgregarALista({ productoId, alCerrar }: Props) {
           <input
             id={`cantidad-${productoId}`}
             type="number"
-            min={1}
-            max={99}
+            min={CANTIDAD_MINIMA}
+            max={CANTIDAD_MAXIMA}
             value={cantidad}
             onChange={(evento) => setCantidad(evento.target.value)}
             className="w-20 campo campo-chico"
           />
         </div>
 
-        <button
-          type="submit"
-          disabled={ocupado || listas.isPending}
-          className="boton boton-sm"
-        >
-          {ocupado ? 'Agregando…' : 'Agregar'}
+        <button type="submit" disabled={estaOcupado || listas.isPending} className="boton boton-sm">
+          {estaOcupado ? 'Agregando…' : 'Agregar'}
         </button>
         <button type="button" onClick={alCerrar} className="px-2 py-1.5 underline underline-offset-2">
           Cerrar

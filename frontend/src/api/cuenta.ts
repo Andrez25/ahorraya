@@ -1,7 +1,18 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSesion } from '../auth/useSesion'
 import { solicitar } from './cliente'
-import type { Alerta, ComparacionLista, Datos, DetalleLista, Lista, RespuestaFavoritos } from './tipos'
+import type {
+  Alerta,
+  ComparacionLista,
+  Datos,
+  DetalleLista,
+  Lista,
+  PerfilUsuario,
+  RespuestaFavoritos,
+  RespuestaPerfil,
+  RespuestaSesion,
+  Sesion,
+} from './tipos'
 
 function useAutenticado(): boolean {
   return useSesion().estado === 'autenticado'
@@ -195,5 +206,39 @@ export function useQuitarAlerta() {
       await solicitar(`/usuarios/yo/alertas/${productoId}`, { metodo: 'DELETE', autenticado: true })
     },
     onSuccess: () => cliente.invalidateQueries({ queryKey: ['alertas'] }),
+  })
+}
+
+export function useActualizarNombre() {
+  return useMutation({
+    mutationFn: async (nombre: string): Promise<PerfilUsuario> => {
+      const { datos } = await solicitar<RespuestaPerfil>('/usuarios/yo', {
+        metodo: 'PATCH',
+        cuerpo: { nombre },
+        autenticado: true,
+      })
+      return datos
+    },
+  })
+}
+
+export function useCambiarContrasena() {
+  return useMutation({
+    mutationFn: async ({ actual, nueva }: { actual: string; nueva: string }): Promise<Sesion> => {
+      const { datos } = await solicitar<RespuestaSesion>('/usuarios/yo/contrasena', {
+        metodo: 'PUT',
+        cuerpo: { contrasena_actual: actual, contrasena_nueva: nueva },
+        autenticado: true,
+      })
+      return datos
+    },
+  })
+}
+
+export function useEliminarCuenta() {
+  return useMutation({
+    mutationFn: async (contrasena: string) => {
+      await solicitar('/usuarios/yo', { metodo: 'DELETE', cuerpo: { contrasena }, autenticado: true })
+    },
   })
 }

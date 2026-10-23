@@ -1,21 +1,48 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate } from 'react-router'
-import { ErrorApi } from '../api/cliente'
 import AvisoError from '../componentes/AvisoError'
 import Campo from '../componentes/Campo'
+import CasillaPolitica from '../componentes/CasillaPolitica'
 import { useSesion } from '../auth/useSesion'
-import { validarContrasena, validarCorreo, validarNombre } from '../lib/validacion'
+import { mensajeDeError } from '../lib/errores'
+import {
+  AYUDA_CONTRASENA,
+  LONGITUD_MAXIMA_CONTRASENA,
+  LONGITUD_MAXIMA_CORREO,
+  LONGITUD_MAXIMA_NOMBRE,
+  normalizarEspacios,
+  validarConfirmacion,
+  validarContrasena,
+  validarCorreo,
+  validarNombre,
+} from '../lib/validacion'
 
-interface Errores {
-  nombre: string | null
-  correo: string | null
-  contrasena: string | null
-  confirmacion: string | null
-  politica: string | null
+interface DatosRegistro {
+  nombre: string
+  correo: string
+  contrasena: string
+  confirmacion: string
+  acepta: boolean
 }
 
-const sinErrores: Errores = { nombre: null, correo: null, contrasena: null, confirmacion: null, politica: null }
+type Errores = Record<keyof DatosRegistro, string | null>
+
+const SIN_ERRORES: Errores = { nombre: null, correo: null, contrasena: null, confirmacion: null, acepta: null }
+
+function validarRegistro(datos: DatosRegistro): Errores {
+  return {
+    nombre: validarNombre(datos.nombre),
+    correo: validarCorreo(datos.correo),
+    contrasena: validarContrasena(datos.contrasena),
+    confirmacion: validarConfirmacion(datos.contrasena, datos.confirmacion),
+    acepta: datos.acepta ? null : 'Debes aceptar la política para crear tu cuenta.',
+  }
+}
+
+function tieneErrores(errores: Errores): boolean {
+  return Object.values(errores).some((error) => error !== null)
+}
 
 export default function Registro() {
   const { estado, registrar } = useSesion()
@@ -25,7 +52,7 @@ export default function Registro() {
   const [contrasena, setContrasena] = useState('')
   const [confirmacion, setConfirmacion] = useState('')
   const [acepta, setAcepta] = useState(false)
-  const [errores, setErrores] = useState<Errores>(sinErrores)
+  const [errores, setErrores] = useState<Errores>(SIN_ERRORES)
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
 
@@ -35,21 +62,15 @@ export default function Registro() {
     evento.preventDefault()
     setErrorGeneral(null)
 
-    const siguientes: Errores = {
-      nombre: validarNombre(nombre),
-      correo: validarCorreo(correo),
-      contrasena: validarContrasena(contrasena),
-      confirmacion: confirmacion === contrasena ? null : 'Las dos contraseñas deben ser iguales.',
-      politica: acepta ? null : 'Debes aceptar la política para crear tu cuenta.',
-    }
+    const siguientes = validarRegistro({ nombre, correo, contrasena, confirmacion, acepta })
     setErrores(siguientes)
-    if (Object.values(siguientes).some((error) => error !== null)) return
+    if (tieneErrores(siguientes)) return
 
     setEnviando(true)
     try {
-      await registrar(nombre.trim().replace(/\s+/g, ' '), correo.trim(), contrasena, acepta)
+      await registrar(normalizarEspacios(nombre), correo.trim(), contrasena, acepta)
     } catch (error) {
-      setErrorGeneral(error instanceof ErrorApi ? error.message : 'No pudimos crear tu cuenta.')
+      setErrorGeneral(mensajeDeError(error, 'No pudimos crear tu cuenta.'))
     } finally {
       setEnviando(false)
     }
@@ -68,7 +89,7 @@ export default function Registro() {
           alCambiar={setNombre}
           autocompletar="name"
           error={errores.nombre}
-          maxLength={120}
+          maxLength={LONGITUD_MAXIMA_NOMBRE}
         />
         <Campo
           id="correo"
@@ -78,7 +99,7 @@ export default function Registro() {
           alCambiar={setCorreo}
           autocompletar="email"
           error={errores.correo}
-          maxLength={255}
+          maxLength={LONGITUD_MAXIMA_CORREO}
         />
         <Campo
           id="contrasena"
@@ -88,8 +109,8 @@ export default function Registro() {
           alCambiar={setContrasena}
           autocompletar="new-password"
           error={errores.contrasena}
-          ayuda="Mínimo 8 caracteres, con al menos una letra y un número."
-          maxLength={128}
+          ayuda={AYUDA_CONTRASENA}
+          maxLength={LONGITUD_MAXIMA_CONTRASENA}
         />
         <Campo
           id="confirmacion"
@@ -99,46 +120,13 @@ export default function Registro() {
           alCambiar={setConfirmacion}
           autocompletar="new-password"
           error={errores.confirmacion}
-          maxLength={128}
+          maxLength={LONGITUD_MAXIMA_CONTRASENA}
         />
-
-        <div>
-          <label className="flex items-start gap-3">
-            <input
-              type="checkbox"
-              checked={acepta}
-              onChange={(evento) => setAcepta(evento.target.checked)}
-              aria-invalid={errores.politica ? true : undefined}
-              aria-describedby={errores.politica ? 'politica-error' : undefined}
-              className="mt-1 h-5 w-5 shrink-0 accent-tinta"
-            />
-            <span>
-              Acepto la{' '}
-              <a
-                href="/privacidad"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold underline underline-offset-2"
-              >
-                Política de tratamiento de datos personales
-              </a>{' '}
-              y autorizo el tratamiento de mis datos para las finalidades que allí se describen.
-            </span>
-          </label>
-          {errores.politica && (
-            <p id="politica-error" className="mt-1 text-sm font-semibold text-alerta">
-              {errores.politica}
-            </p>
-          )}
-        </div>
+        <CasillaPolitica acepta={acepta} alCambiar={setAcepta} error={errores.acepta} />
 
         {errorGeneral && <AvisoError titulo="No pudimos crear tu cuenta" mensaje={errorGeneral} />}
 
-        <button
-          type="submit"
-          disabled={enviando}
-          className="boton"
-        >
+        <button type="submit" disabled={enviando} className="boton">
           {enviando ? 'Creando cuenta…' : 'Crear cuenta'}
         </button>
       </form>

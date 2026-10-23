@@ -4,11 +4,12 @@ import GrupoComparado from '../componentes/GrupoComparado'
 import Paginador from '../componentes/Paginador'
 import AvisoIngresar from '../componentes/AvisoIngresar'
 import PestanasBusqueda from '../componentes/PestanasBusqueda'
+import { leerPagina } from '../lib/busqueda'
 
 export default function Comparar() {
   const [parametros, fijarParametros] = useSearchParams()
   const q = parametros.get('q') ?? ''
-  const pagina = Math.max(1, Number(parametros.get('pagina')) || 1)
+  const pagina = leerPagina(parametros.get('pagina'))
   const consulta = useCompararProductos(q, pagina)
 
   const grupos = consulta.data?.datos ?? []

@@ -1,51 +1,39 @@
 import { useSearchParams } from 'react-router'
 import { useBuscarProductos } from '../api/catalogo'
-import type { Orden, Unidad } from '../api/tipos'
+import type { Orden } from '../api/tipos'
+import AvisoIngresar from '../componentes/AvisoIngresar'
+import FiltrosBusqueda from '../componentes/busqueda/FiltrosBusqueda'
 import FilaProducto from '../componentes/FilaProducto'
 import Paginador from '../componentes/Paginador'
-import AvisoIngresar from '../componentes/AvisoIngresar'
 import PestanasBusqueda from '../componentes/PestanasBusqueda'
+import { leerOrden, leerPagina, leerUnidad } from '../lib/busqueda'
 
-const ordenes: { valor: Orden; texto: string }[] = [
-  { valor: 'precio_asc', texto: 'Precio más bajo' },
-  { valor: 'precio_unidad', texto: 'Precio por kilo o litro' },
-  { valor: 'precio_desc', texto: 'Precio más alto' },
-  { valor: 'nombre', texto: 'Nombre' },
-]
-
-const unidades: { valor: Unidad; texto: string }[] = [
-  { valor: 'kg', texto: 'Por kilo' },
-  { valor: 'l', texto: 'Por litro' },
-  { valor: 'und', texto: 'Por unidad' },
-]
-
-function ordenValido(valor: string | null): Orden {
-  return ordenes.some((orden) => orden.valor === valor) ? (valor as Orden) : 'precio_asc'
-}
-
-function unidadValida(valor: string | null): Unidad | '' {
-  return unidades.some((unidad) => unidad.valor === valor) ? (valor as Unidad) : ''
-}
+const LONGITUD_MINIMA_BUSQUEDA = 2
+const ORDENES_SIN_MAS_BARATO = new Set<Orden>(['nombre', 'precio_desc'])
 
 export default function Resultados() {
   const [parametros, fijarParametros] = useSearchParams()
   const q = parametros.get('q') ?? ''
-  const orden = ordenValido(parametros.get('orden'))
-  const pagina = Math.max(1, Number(parametros.get('pagina')) || 1)
-  const porUnidad = orden === 'precio_unidad'
-  const unidad = porUnidad ? unidadValida(parametros.get('unidad')) || 'kg' : ''
+  const orden = leerOrden(parametros.get('orden'))
+  const pagina = leerPagina(parametros.get('pagina'))
+  const esPorUnidad = orden === 'precio_unidad'
+  const unidad = esPorUnidad ? leerUnidad(parametros.get('unidad')) : ''
+  const esBusquedaCorta = q.trim().length < LONGITUD_MINIMA_BUSQUEDA
 
   const consulta = useBuscarProductos({ q, orden, unidad, pagina })
+  const productos = consulta.data?.datos ?? []
+  const paginacion = consulta.data?.paginacion
 
-  function cambiar(cambios: Record<string, string>) {
+  function cambiarParametro(clave: string, valor: string) {
     const siguiente = new URLSearchParams(parametros)
-    for (const [clave, valor] of Object.entries(cambios)) siguiente.set(clave, valor)
-    if (!('pagina' in cambios)) siguiente.delete('pagina')
+    siguiente.set(clave, valor)
+    if (clave !== 'pagina') siguiente.delete('pagina')
     fijarParametros(siguiente)
   }
 
-  const datos = consulta.data?.datos ?? []
-  const paginacion = consulta.data?.paginacion
+  function esMasBarato(indice: number): boolean {
+    return indice === 0 && pagina === 1 && !ORDENES_SIN_MAS_BARATO.has(orden)
+  }
 
   return (
     <section className="pt-6">
@@ -53,57 +41,19 @@ export default function Resultados() {
       <PestanasBusqueda q={q} />
       <AvisoIngresar />
 
-      <div className="mt-6 flex flex-wrap items-end gap-4">
-        <div>
-          <label htmlFor="orden" className="mb-1 block text-sm font-semibold">
-            Ordenar por
-          </label>
-          <select
-            id="orden"
-            value={orden}
-            onChange={(evento) => cambiar({ orden: evento.target.value })}
-            className="campo campo-chico"
-          >
-            {ordenes.map((opcion) => (
-              <option key={opcion.valor} value={opcion.valor}>
-                {opcion.texto}
-              </option>
-            ))}
-          </select>
-        </div>
+      <FiltrosBusqueda
+        orden={orden}
+        unidad={unidad}
+        paginacion={paginacion}
+        alCambiarOrden={(valor) => cambiarParametro('orden', valor)}
+        alCambiarUnidad={(valor) => cambiarParametro('unidad', valor)}
+      />
 
-        {porUnidad && (
-          <div>
-            <label htmlFor="unidad" className="mb-1 block text-sm font-semibold">
-              Comparar
-            </label>
-            <select
-              id="unidad"
-              value={unidad}
-              onChange={(evento) => cambiar({ unidad: evento.target.value })}
-              className="campo campo-chico"
-            >
-              {unidades.map((opcion) => (
-                <option key={opcion.valor} value={opcion.valor}>
-                  {opcion.texto}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {paginacion && (
-          <p className="ml-auto text-sm text-tinta-suave" aria-live="polite">
-            {paginacion.total.toLocaleString('es-CO')} {paginacion.total === 1 ? 'producto' : 'productos'}
-          </p>
-        )}
-      </div>
-
-      {q.trim().length < 2 && (
-        <p className="mt-10 text-lg text-tinta-suave">Escribe al menos 2 letras para buscar un producto.</p>
+      {esBusquedaCorta && (
+        <p className="mt-10 text-lg text-tinta-suave">Escribe al menos {LONGITUD_MINIMA_BUSQUEDA} letras para buscar un producto.</p>
       )}
 
-      {consulta.isPending && q.trim().length >= 2 && (
+      {consulta.isPending && !esBusquedaCorta && (
         <p className="mt-10 text-lg text-tinta-suave" role="status">
           Buscando precios…
         </p>
@@ -113,30 +63,26 @@ export default function Resultados() {
         <div className="mt-10 tarjeta p-4" role="alert">
           <p className="font-semibold text-alerta">No pudimos traer los precios</p>
           <p className="mt-1">{consulta.error.message}</p>
-          <button
-            type="button"
-            onClick={() => void consulta.refetch()}
-            className="mt-3 boton boton-sm"
-          >
+          <button type="button" onClick={() => void consulta.refetch()} className="mt-3 boton boton-sm">
             Intentar de nuevo
           </button>
         </div>
       )}
 
-      {consulta.isSuccess && datos.length === 0 && (
+      {consulta.isSuccess && productos.length === 0 && (
         <p className="mt-10 text-lg">
           No encontramos productos para «{q}». Prueba con otra palabra, por ejemplo el nombre general del producto.
         </p>
       )}
 
-      {datos.length > 0 && (
+      {productos.length > 0 && (
         <ol className={`mt-6 lista-tarjetas ${consulta.isPlaceholderData ? 'opacity-60' : ''}`}>
-          {datos.map((producto, indice) => (
+          {productos.map((producto, indice) => (
             <FilaProducto
               key={producto.id}
               producto={producto}
-              masBarato={indice === 0 && pagina === 1 && orden !== 'nombre' && orden !== 'precio_desc'}
-              destacarPorUnidad={porUnidad}
+              masBarato={esMasBarato(indice)}
+              destacarPorUnidad={esPorUnidad}
             />
           ))}
         </ol>
@@ -146,7 +92,7 @@ export default function Resultados() {
         <Paginador
           pagina={pagina}
           totalPaginas={paginacion.total_paginas}
-          alCambiar={(siguiente) => cambiar({ pagina: String(siguiente) })}
+          alCambiar={(siguiente) => cambiarParametro('pagina', String(siguiente))}
         />
       )}
     </section>
