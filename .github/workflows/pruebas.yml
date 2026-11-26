@@ -1,0 +1,158 @@
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      url_api:
+        description: "URL base de la API desplegada (ej. https://ahorraya-api.onrender.com/api/v1)"
+        required: false
+        type: string
+      url_frontend:
+        description: "URL del frontend desplegado (ej. https://ahorraya.vercel.app)"
+        required: false
+        type: string
+
+jobs:
+  unitarias:
+    name: Pruebas unitarias y de integración (Go + PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ahorraya
+          POSTGRES_PASSWORD: ahorraya_local
+          POSTGRES_DB: ahorraya
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ahorraya"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      URL_BASE_DATOS_PRUEBAS: postgres://ahorraya:ahorraya_local@localhost:5432/ahorraya?sslmode=disable
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Compilar
+        run: go build ./...
+      - name: Ejecutar pruebas
+        run: |
+          set -o pipefail
+          go test -v -count=1 -p 1 ./... 2>&1 | tee resultado_unitarias.txt
+      - name: Resumen
+        if: always()
+        run: |
+          aprobadas=$(grep -c -- '^--- PASS' resultado_unitarias.txt || true)
+          fallidas=$(grep -c -- '^--- FAIL' resultado_unitarias.txt || true)
+          omitidas=$(grep -c -- '^--- SKIP' resultado_unitarias.txt || true)
+          {
+            echo "## Pruebas unitarias y de integración del backend (Go + PostgreSQL)"
+            echo
+            echo "| Resultado | Cantidad |"
+            echo "| --- | --- |"
+            echo "| Aprobadas | $aprobadas |"
+            echo "| Fallidas | $fallidas |"
+            echo "| Omitidas | $omitidas |"
+            echo
+            echo "| Prueba | Resultado |"
+            echo "| --- | --- |"
+            grep -E -- '^--- (PASS|FAIL|SKIP)' resultado_unitarias.txt | sed -E 's/^--- (PASS|FAIL|SKIP): ([^ ]+).*/| \2 | \1 |/' | sed 's/| PASS |/| Pasó |/;s/| FAIL |/| Falló |/;s/| SKIP |/| Omitida |/'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  frontend:
+    name: Revisión y compilación del frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Revisión de código (oxlint)
+        run: pnpm lint
+      - name: Compilación (TypeScript + Vite)
+        run: pnpm build
+
+  api:
+    name: Pruebas funcionales, de seguridad y rendimiento (API desplegada)
+    if: github.event_name == 'workflow_dispatch' && inputs.url_api != ''
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Despertar la API
+        run: |
+          for intento in $(seq 1 12); do
+            curl -fsS "${{ inputs.url_api }}/salud" && exit 0
+            sleep 10
+          done
+          exit 1
+      - name: Ejecutar pruebas de la API
+        env:
+          AHORRAYA_API_URL: ${{ inputs.url_api }}
+        run: node pruebas/pruebas_api.mjs resultados_api_nube.json
+      - name: Resumen
+        if: always()
+        run: |
+          node -e '
+            const d = require("./resultados_api_nube.json");
+            const filas = d.resultados.map(r => `| ${r.id} | ${r.esperado} | ${r.obtenido} | ${r.estado} |`);
+            const ok = d.resultados.filter(r => r.estado === "Pasó").length;
+            console.log(["## Pruebas de la API desplegada", "", `Fecha: ${d.fecha} · ${ok} de ${d.resultados.length} casos pasaron`, "", "| Caso | Resultado esperado | Resultado obtenido | Estado |", "| --- | --- | --- | --- |", ...filas].join("\n"));
+          ' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resultados-api
+          path: backend/resultados_api_nube.json
+
+  e2e:
+    name: Pruebas de extremo a extremo (Playwright)
+    if: github.event_name == 'workflow_dispatch' && inputs.url_frontend != ''
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Ejecutar flujos en el navegador
+        env:
+          E2E_URL: ${{ inputs.url_frontend }}
+        run: pnpm e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reporte-playwright
+          path: frontend/playwright-report
