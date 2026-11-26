@@ -1,0 +1,56 @@
+name: Tareas en la nube
+
+on:
+  schedule:
+    - cron: "0 14 * * *"
+  workflow_dispatch:
+    inputs:
+      tarea:
+        description: "Tarea a ejecutar"
+        required: true
+        default: migrar
+        type: choice
+        options:
+          - migrar
+          - scraper
+          - promover
+      correo:
+        description: "Correo del usuario a promover (solo para la tarea promover)"
+        required: false
+        type: string
+
+concurrency:
+  group: tareas-nube
+  cancel-in-progress: false
+
+jobs:
+  ejecutar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      URL_BASE_DATOS: ${{ secrets.URL_BASE_DATOS }}
+      ENTORNO: produccion
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Migraciones
+        if: github.event_name == 'workflow_dispatch' && inputs.tarea == 'migrar'
+        run: go run ./cmd/migrar -direccion=arriba
+
+      - name: Scraper
+        if: github.event_name == 'schedule' || inputs.tarea == 'scraper'
+        run: go run ./cmd/scraper
+
+      - name: Promover administrador
+        if: github.event_name == 'workflow_dispatch' && inputs.tarea == 'promover'
+        env:
+          CORREO: ${{ inputs.correo }}
+        run: go run ./cmd/administrar -promover "$CORREO"
