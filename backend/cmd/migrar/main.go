@@ -17,15 +17,16 @@ import (
 
 func main() {
 	direccion := flag.String("direccion", "arriba", "arriba | abajo")
+	forzar := flag.Int("forzar", -1, "marca esta versión como aplicada y limpia el estado sucio, sin ejecutar SQL")
 	flag.Parse()
 
-	if err := ejecutar(*direccion); err != nil {
+	if err := ejecutar(*direccion, *forzar); err != nil {
 		slog.Error("migración fallida", "error", err)
 		os.Exit(1)
 	}
 }
 
-func ejecutar(direccion string) error {
+func ejecutar(direccion string, forzar int) error {
 	cfg, err := config.Cargar()
 	if err != nil {
 		return err
@@ -41,6 +42,14 @@ func ejecutar(direccion string) error {
 		return fmt.Errorf("no se pudo iniciar el migrador: %w", err)
 	}
 	defer migrador.Close()
+
+	if forzar >= 0 {
+		if err := migrador.Force(forzar); err != nil {
+			return fmt.Errorf("no se pudo forzar la versión %d: %w", forzar, err)
+		}
+		slog.Info("versión forzada", "version", forzar)
+		return nil
+	}
 
 	switch direccion {
 	case "arriba":

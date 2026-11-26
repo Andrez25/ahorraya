@@ -14,8 +14,13 @@ on:
           - migrar
           - scraper
           - promover
+          - forzar_version
       correo:
         description: "Correo del usuario a promover (solo para la tarea promover)"
+        required: false
+        type: string
+      version:
+        description: "Versión a marcar como aplicada (solo para la tarea forzar_version)"
         required: false
         type: string
 
@@ -44,6 +49,12 @@ jobs:
       - name: Migraciones
         if: github.event_name == 'workflow_dispatch' && inputs.tarea == 'migrar'
         run: go run ./cmd/migrar -direccion=arriba
+
+      - name: Forzar versión de migración
+        if: github.event_name == 'workflow_dispatch' && inputs.tarea == 'forzar_version'
+        env:
+          VERSION: ${{ inputs.version }}
+        run: go run ./cmd/migrar -forzar "$VERSION"
 
       - name: Scraper
         if: github.event_name == 'schedule' || inputs.tarea == 'scraper'
