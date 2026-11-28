@@ -1,6 +1,7 @@
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router'
 import { useSesion } from '../auth/useSesion'
 import AjustarLetra from './AjustarLetra'
+import BuscadorSuperior from './BuscadorSuperior'
 import CambiarTema from './CambiarTema'
 import { IconoCampana, IconoCorazon, IconoEscudo, IconoInicio, IconoLista, IconoUsuario } from './Iconos'
 import Marca from './Marca'
@@ -21,12 +22,16 @@ function pasoDeRuta(ruta: string): 1 | 2 | 3 | null {
 }
 
 function claseEnlaceSuperior({ isActive }: { isActive: boolean }): string {
-  return `inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-semibold transition ${isActive ? 'bg-papel text-tinta' : 'text-tinta-suave hover:text-tinta'}`
+  return `inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3.5 font-semibold transition ${isActive ? 'bg-papel text-tinta' : 'text-tinta-suave hover:text-tinta'}`
 }
 
 export default function Diseno() {
   const { estado, usuario } = useSesion()
   const { pathname } = useLocation()
+  const [parametros] = useSearchParams()
+  const enComparar = pathname === '/comparar'
+  const textoBuscado = pathname === '/buscar' || enComparar ? (parametros.get('q') ?? '') : ''
+  const mostrarBuscador = pathname !== '/'
   const paso = pasoDeRuta(pathname)
   const autenticado = estado === 'autenticado'
 
@@ -61,7 +66,7 @@ export default function Diseno() {
             <Marca />
           </Link>
 
-          <nav aria-label="Secciones" className="ml-4 hidden items-center gap-1 md:flex">
+          <nav aria-label="Secciones" className="ml-2 hidden shrink-0 items-center gap-0.5 md:flex">
             {secciones.map(({ a, texto, fin }) => (
               <NavLink key={a} to={a} end={fin} className={claseEnlaceSuperior}>
                 {texto}
@@ -69,14 +74,24 @@ export default function Diseno() {
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-2">
+          {mostrarBuscador && (
+            <BuscadorSuperior
+              key={`grande-${pathname}-${textoBuscado}`}
+              id="buscador-superior"
+              inicial={textoBuscado}
+              enComparar={enComparar}
+              className="ml-auto hidden min-w-0 flex-1 xl:flex xl:max-w-sm"
+            />
+          )}
+
+          <div className={`flex items-center gap-2 ${mostrarBuscador ? 'ml-auto xl:ml-0' : 'ml-auto'}`}>
             <AjustarLetra />
             <CambiarTema />
             {cuenta && (
               <NavLink
                 to={cuenta.a}
                 className={({ isActive }) =>
-                  `hidden min-h-11 items-center gap-2 rounded-full px-5 font-semibold transition md:inline-flex ${isActive ? 'bg-tinta text-papel' : 'bg-marcador text-sobre-marcador hover:brightness-105'}`
+                  `hidden min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-5 font-semibold transition md:inline-flex ${isActive ? 'bg-tinta text-papel' : 'bg-marcador text-sobre-marcador hover:brightness-105'}`
                 }
               >
                 <cuenta.Icono className="h-5 w-5" />
@@ -85,6 +100,17 @@ export default function Diseno() {
             )}
           </div>
         </div>
+        {mostrarBuscador && (
+          <div className="mx-auto w-full max-w-6xl px-5 pb-3 xl:hidden">
+            <BuscadorSuperior
+              key={`chico-${pathname}-${textoBuscado}`}
+              id="buscador-superior-chico"
+              inicial={textoBuscado}
+              enComparar={enComparar}
+              className="w-full"
+            />
+          </div>
+        )}
       </header>
 
       <nav

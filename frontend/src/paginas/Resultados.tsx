@@ -119,7 +119,7 @@ export default function Resultados() {
           />
         )}
       </section>
-      <aside aria-label="Mi lista" className="hidden lg:sticky lg:top-24 lg:mt-4 lg:block">
+      <aside aria-label="Mi lista" className="hidden lg:sticky lg:top-40 lg:mt-4 lg:block xl:top-24">
         <PanelMiLista />
       </aside>
     </div>
