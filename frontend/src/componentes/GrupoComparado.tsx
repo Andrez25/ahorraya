@@ -1,29 +1,33 @@
 import { Link } from 'react-router'
-import type { GrupoComparado as Grupo } from '../api/tipos'
-import { pesos, porcentajeAhorro, rutaHistorial, textoMedida, tituloProducto } from '../lib/formato'
+import type { GrupoComparado as Grupo, Oferta } from '../api/tipos'
+import { nombreUnidad, pesos, porcentajeAhorro, rutaHistorial, textoMedida, tituloProducto } from '../lib/formato'
 import AccionesProducto from './AccionesProducto'
 
 interface Props {
   grupo: Grupo
 }
 
+function precioPorUnidad(oferta: Oferta): string | null {
+  if (oferta.precio_por_unidad === null || oferta.unidad_medida === null) return null
+  return `${pesos(oferta.precio_por_unidad)} por ${nombreUnidad(oferta.unidad_medida)}`
+}
+
 export default function GrupoComparado({ grupo }: Props) {
   const nombre = tituloProducto(grupo.nombre)
   const masBarata = grupo.ofertas[0]
+  const masCara = grupo.ofertas[grupo.ofertas.length - 1]
   const porcentaje = porcentajeAhorro(grupo.ahorro, grupo.precio_maximo)
   const medida =
     masBarata?.unidad_medida && masBarata.cantidad ? textoMedida(masBarata.cantidad, masBarata.unidad_medida) : null
   const hayAhorro = grupo.ahorro > 0 && masBarata
 
   return (
-    <li className="tarjeta mt-5 overflow-hidden">
-      <div className="px-6 pt-6 sm:px-8">
-        <h2 className="text-2xl font-bold leading-snug">{nombre}</h2>
-        {medida && <p className="mt-1 text-tinta-suave">{medida}</p>}
-      </div>
+    <li className="tarjeta mt-5 px-5 py-6 sm:px-7">
+      <h2 className="text-2xl font-bold leading-snug">{nombre}</h2>
+      {medida && <p className="mt-1 text-tinta-suave">{medida}</p>}
 
       {hayAhorro ? (
-        <div className="tarjeta-destacada mx-4 mt-5 flex flex-wrap items-center justify-between gap-4 sm:mx-6">
+        <div className="tarjeta-destacada mt-5 flex flex-wrap items-center justify-between gap-4 sm:px-7">
           <div>
             <p className="text-sm font-semibold uppercase tracking-wider text-sobre-destacado-suave">Donde sale más barato</p>
             <p className="mt-1 text-2xl font-bold sm:text-3xl">
@@ -31,47 +35,78 @@ export default function GrupoComparado({ grupo }: Props) {
             </p>
           </div>
           <p className="pildora-ahorro text-lg">
-            Ahorras {pesos(grupo.ahorro)} ({porcentaje} %)
+            Ahorras {pesos(grupo.ahorro)}
+            {masCara && masCara !== masBarata ? ` frente a ${masCara.tienda_nombre}` : ''} ({porcentaje} %)
           </p>
         </div>
       ) : (
-        <p className="mx-6 mt-4 rounded-[22px] bg-papel px-5 py-4 font-semibold sm:mx-8">
-          Cuesta lo mismo en todas las tiendas.
-        </p>
+        <p className="mt-4 rounded-[22px] bg-papel px-5 py-4 font-semibold">Cuesta lo mismo en todas las tiendas.</p>
       )}
 
-      <ul className="mt-2 px-6 pb-4 sm:px-8">
-        {grupo.ofertas.map((oferta, indice) => {
-          const esLaMejor = indice === 0 && grupo.ahorro > 0
-          return (
-            <li
-              key={oferta.producto_id}
-              className="flex flex-col gap-2 border-t border-borde py-4 first:border-t-0 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4 sm:gap-y-2"
-            >
-              <div className="min-w-0">
-                <a href={oferta.url} target="_blank" rel="noopener noreferrer" className="text-lg font-semibold hover:underline">
-                  {oferta.tienda_nombre}
-                </a>
-                {esLaMejor && <span className="etiqueta-ahorro ml-2 align-middle">La más barata</span>}
-                <p className="text-tinta-suave">
-                  {!oferta.disponible ? 'Agotado · ' : ''}
-                  <Link
-                    to={rutaHistorial(oferta.producto_id, nombre, oferta.tienda_nombre)}
-                    className="font-medium underline underline-offset-2 hover:text-tinta"
+      <h3 className="mt-6 text-lg font-bold">Precio en cada tienda</h3>
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full text-left">
+          <thead>
+            <tr className="border-b-2 border-borde text-sm text-tinta-suave">
+              <th scope="col" className="py-2 pr-3 font-semibold">
+                Tienda
+              </th>
+              <th scope="col" className="hidden py-2 pr-3 text-right font-semibold sm:table-cell">
+                Precio por kilo o litro
+              </th>
+              <th scope="col" className="py-2 text-right font-semibold">
+                Precio
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {grupo.ofertas.map((oferta, indice) => {
+              const esLaMejor = indice === 0 && grupo.ahorro > 0
+              const porUnidad = precioPorUnidad(oferta)
+              return (
+                <tr key={oferta.producto_id} className={`border-b border-borde last:border-b-0 ${esLaMejor ? 'bg-papel' : ''}`}>
+                  <td className="py-3.5 pl-2 pr-3 align-top">
+                    <a
+                      href={oferta.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-lg font-semibold hover:underline"
+                    >
+                      {oferta.tienda_nombre}
+                    </a>
+                    {esLaMejor && <span className="etiqueta-ahorro ml-2 align-middle">Más barato</span>}
+                    <p className="text-sm text-tinta-suave">
+                      {!oferta.disponible ? 'Agotado · ' : ''}
+                      <Link
+                        to={rutaHistorial(oferta.producto_id, nombre, oferta.tienda_nombre)}
+                        className="font-medium underline underline-offset-2 hover:text-tinta"
+                      >
+                        Ver cómo ha cambiado el precio
+                      </Link>
+                    </p>
+                    {porUnidad && <p className="text-sm tabular-nums text-tinta-suave sm:hidden">{porUnidad}</p>}
+                  </td>
+                  <td className="hidden py-3.5 pr-3 text-right align-top tabular-nums text-tinta-suave sm:table-cell">
+                    {porUnidad ?? '—'}
+                  </td>
+                  <td
+                    className={`py-3.5 pr-2 text-right align-top text-2xl font-bold tabular-nums ${esLaMejor ? 'text-ahorro' : ''}`}
                   >
-                    Ver historial
-                  </Link>
-                </p>
-                <AccionesProducto productoId={oferta.producto_id} precio={oferta.precio} />
-              </div>
+                    {pesos(oferta.precio)}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
 
-              <p className={`shrink-0 text-2xl font-bold tabular-nums ${esLaMejor ? 'text-ahorro' : ''}`}>
-                {pesos(oferta.precio)}
-              </p>
-            </li>
-          )
-        })}
-      </ul>
+      {masBarata && (
+        <div className="mt-4">
+          <p className="text-sm font-semibold text-tinta-suave">Con la opción más barata ({masBarata.tienda_nombre}) puedes:</p>
+          <AccionesProducto productoId={masBarata.producto_id} precio={masBarata.precio} />
+        </div>
+      )}
     </li>
   )
 }
