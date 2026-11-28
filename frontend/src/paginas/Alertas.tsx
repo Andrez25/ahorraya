@@ -67,8 +67,8 @@ export default function Alertas() {
   const datos = consulta.data?.datos ?? []
 
   return (
-    <section className="pt-10">
-      <h1 className="text-4xl font-semibold tracking-tight">Alertas de precio</h1>
+    <section className="pt-4">
+      <h1 className="text-4xl font-bold tracking-tight">Alertas de precio</h1>
       <p className="mt-3 max-w-xl text-tinta-suave">
         Cada mañana, después de actualizar los precios, te escribimos si alguno de estos productos bajó.
       </p>

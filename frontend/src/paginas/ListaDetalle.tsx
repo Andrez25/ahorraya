@@ -30,7 +30,7 @@ export default function ListaDetalle() {
 
   if (detalle.isError || !lista) {
     return (
-      <section className="pt-10">
+      <section className="pt-4">
         <AvisoError titulo="No pudimos abrir la lista" mensaje={mensajeDeError(detalle.error, 'La lista no existe.')} />
         <Link to="/listas" className="mt-4 inline-block underline underline-offset-4">
           Volver a mis listas
@@ -40,11 +40,11 @@ export default function ListaDetalle() {
   }
 
   return (
-    <section className="pt-10">
+    <section className="pt-4">
       <Link to="/listas" className="text-sm text-tinta-suave underline underline-offset-2 hover:text-tinta">
         Mis listas
       </Link>
-      <h1 className="mt-3 text-4xl font-semibold leading-tight tracking-tight">{lista.nombre}</h1>
+      <h1 className="mt-3 text-4xl font-bold leading-tight tracking-tight">{lista.nombre}</h1>
 
       <ProductosDeLista listaId={listaId} items={detalle.data.datos.items} />
       <RenombrarLista listaId={listaId} nombreGuardado={lista.nombre} />

@@ -1,38 +1,45 @@
 # AhorraYa: sistema de diseño
 
-Inspirado en la guía de estilo de la app Shop (fondo gris claro, tarjetas blancas flotantes con esquinas muy redondeadas, controles en píldora, un solo color de acción, tipografía apretada y sin negritas fuertes), con la **paleta propia de AhorraYa**.
+Diseño pensado para que cualquier persona, sin experiencia con apps, pueda buscar, comparar y ahorrar en pocos pasos: fondo gris claro, tarjetas blancas con esquinas muy redondeadas, controles grandes en píldora, un solo color de acción y textos claros.
 
 ## Paleta (claro / oscuro)
 
 | Uso | Claro | Oscuro |
 |---|---|---|
-| Fondo | `#f2f5f4` | `#0d1324` |
-| Tarjetas y campos | `#ffffff` | `#151d33` |
-| Texto (azul noche) | `#16213b` | `#f1f3f8` |
-| Texto secundario | `#5b6478` | `#a3adc2` |
-| Línea fina | `#e3e8e6` | `#2a3552` |
+| Fondo | `#f2f5f4` | `#0e1322` |
+| Tarjetas y campos | `#ffffff` | `#182036` |
+| Texto (azul noche) | `#16213b` | `#eef1f7` |
+| Texto secundario | `#5b6478` | `#a8b0c2` |
+| Línea fina | `#e3e8e6` | `#2a3350` |
+| Borde de botones y campos | `#c9d1ce` | `#3a4566` |
 | Amarillo marcador (acción y marca) | `#ffe04a` | `#ffe04a` |
+| Tarjeta destacada (resumen) | `#16213b` | `#232d4a` |
 | Verde del ahorro | `#0e7a50` | `#46e0a0` |
-| Rojo (errores y borrar) | `#b42318` | `#ff8f85` |
+| Verde del ahorro sobre la tarjeta destacada | `#46e0a0` con texto `#0b2a1f` | igual |
+| Rojo (errores y borrar) | `#c23b2e` | `#ff8a7a` |
 
-- **Amarillo marcador:** botón principal, botón de buscar, "Ya" del logo y la etiqueta "Más barato". Es la identidad de AhorraYa: como un marcador sobre el precio más bajo.
+- **Amarillo marcador:** botón "Buscar precios", "Ingresar"/"Mi cuenta", paso actual y la "Ya" del logo.
+- **Tarjeta destacada azul noche:** responde de una vez la pregunta principal: "Donde sale más barato" en la búsqueda y en la comparación, y "Te recomendamos comprar todo en…" en la lista.
 - **Verde:** solo para decir cuánto se ahorra. **Rojo:** solo errores y borrar la cuenta.
-- Todo el texto cumple contraste mínimo de 4,5:1 en ambos modos (el más justo es el verde sobre el fondo gris claro: 4,89:1).
+- Todo el texto cumple contraste mínimo de 4,5:1 en ambos modos.
 
-## Forma
+## Accesibilidad y forma
 
-- Tarjetas con esquinas de 28 px y sombra suave de dos capas; filas de lista de 24 px; botones, campos y píldoras totalmente redondeados.
-- Sin degradados ni adornos: la jerarquía sale del tamaño y del espaciado entre letras, no de negritas fuertes.
-- Tipografía Inter (instalada en el proyecto, sin cargarla de internet).
-- Navegación: riel de iconos a la izquierda en computador y barra flotante abajo en celular. Cada icono tiene nombre para lectores de pantalla.
-- No se muestran fotos de productos. El porcentaje de ahorro ocupa su lugar. Si alguna tienda autoriza usar sus imágenes, entran en ese mismo espacio.
+- Botones principales y campos de 56 px de alto; botones chicos, píldoras y botones − / + de 44 px como mínimo, para tocarlos fácil con el dedo.
+- Letra base de 17 px y botón **A+** arriba a la derecha que la agranda en toda la página (se recuerda la elección).
+- Barra de pasos **1 · Busca → 2 · Compara → 3 · Ahorra** en el inicio, en la búsqueda y en la lista, para que la persona sepa en qué parte va.
+- Navegación con texto, no solo iconos: menú arriba en computador (Buscar, Mi lista, Favoritos, Alertas) y barra fija abajo en celular con icono y nombre.
+- Contorno de foco grueso para quien navega con teclado y enlace "Saltar al contenido".
+- Tarjetas con esquinas de 28 px y sombra suave; filas de lista de 22 px; botones, campos y píldoras totalmente redondeados.
+- Tipografía sin serifa del sistema (Inter si está instalada, si no Segoe UI o Roboto), sin cargar fuentes de internet.
+- No se muestran fotos de productos. El porcentaje de ahorro ocupa su lugar.
 
 ## Dónde se cambia
 
-Todos los colores y sombras están en `frontend/src/index.css` (variables `--papel`, `--superficie`, `--tinta`, `--ahorro`, `--alerta` y, en `@theme`, `--color-marcador`). Cambiar el color de marca es cambiar esa línea.
+Todos los colores y sombras están en `frontend/src/index.css` (variables `--papel`, `--superficie`, `--tinta`, `--ahorro`, `--alerta`, `--destacado` y, en `@theme`, `--color-marcador`). Cambiar el color de marca es cambiar esa línea.
 
-Las clases reutilizables (`boton`, `boton-secundario`, `boton-chico`, `campo`, `tarjeta`, `tarjeta-fila`, `pildora`, `etiqueta-marcador`) están en el mismo archivo.
+Las clases reutilizables (`boton`, `boton-marcador`, `boton-secundario`, `boton-chico`, `campo`, `tarjeta`, `tarjeta-fila`, `tarjeta-destacada`, `pildora`, `pildora-ahorro`, `etiqueta-marcador`) están en el mismo archivo. Los componentes compartidos nuevos son `Pasos` (barra de pasos) y `AjustarLetra` (botón A+).
 
 ## Modo oscuro
 
-Botón arriba a la derecha. Arranca siempre en claro y recuerda la elección del usuario.
+Botón con la luna arriba a la derecha. Arranca en claro y recuerda la elección del usuario.

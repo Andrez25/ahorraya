@@ -1,35 +1,53 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useSesion } from '../auth/useSesion'
+import AjustarLetra from './AjustarLetra'
 import CambiarTema from './CambiarTema'
 import { IconoCampana, IconoCorazon, IconoEscudo, IconoInicio, IconoLista, IconoUsuario } from './Iconos'
 import Marca from './Marca'
+import Pasos from './Pasos'
 
 interface Elemento {
   a: string
   texto: string
   Icono: (props: { className?: string }) => React.ReactElement
   fin?: boolean
-  alFinal?: boolean
+}
+
+function pasoDeRuta(ruta: string): 1 | 2 | 3 | null {
+  if (ruta === '/') return 1
+  if (ruta === '/buscar' || ruta === '/comparar' || ruta.startsWith('/historial/')) return 2
+  if (ruta.startsWith('/listas/')) return 3
+  return null
+}
+
+function claseEnlaceSuperior({ isActive }: { isActive: boolean }): string {
+  return `inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-semibold transition ${isActive ? 'bg-papel text-tinta' : 'text-tinta-suave hover:text-tinta'}`
 }
 
 export default function Diseno() {
   const { estado, usuario } = useSesion()
   const { pathname } = useLocation()
+  const paso = pasoDeRuta(pathname)
+  const autenticado = estado === 'autenticado'
 
-  const elementos: Elemento[] = [{ a: '/', texto: 'Inicio', Icono: IconoInicio, fin: true }]
-  if (estado === 'autenticado') {
-    elementos.push(
-      { a: '/favoritos', texto: 'Favoritos', Icono: IconoCorazon },
-      { a: '/listas', texto: 'Listas', Icono: IconoLista },
-      { a: '/alertas', texto: 'Alertas', Icono: IconoCampana },
-    )
-    if (usuario?.rol === 'administrador') elementos.push({ a: '/admin', texto: 'Admin', Icono: IconoEscudo })
-    elementos.push({ a: '/cuenta', texto: 'Mi cuenta', Icono: IconoUsuario, alFinal: true })
+  const secciones: Elemento[] = [
+    { a: '/', texto: 'Buscar', Icono: IconoInicio, fin: true },
+    { a: '/listas', texto: 'Mi lista', Icono: IconoLista },
+    { a: '/favoritos', texto: 'Favoritos', Icono: IconoCorazon },
+    { a: '/alertas', texto: 'Alertas', Icono: IconoCampana },
+  ]
+  if (autenticado && usuario?.rol === 'administrador') {
+    secciones.push({ a: '/admin', texto: 'Admin', Icono: IconoEscudo })
   }
-  if (estado === 'anonimo') elementos.push({ a: '/ingresar', texto: 'Ingresar', Icono: IconoUsuario, alFinal: true })
+  const cuenta: Elemento | null = autenticado
+    ? { a: '/cuenta', texto: 'Mi cuenta', Icono: IconoUsuario }
+    : estado === 'anonimo'
+      ? { a: '/ingresar', texto: 'Ingresar', Icono: IconoUsuario }
+      : null
+  const movil = cuenta ? [...secciones, cuenta] : secciones
 
   return (
-    <div className="flex min-h-screen flex-col md:pl-24">
+    <div className="flex min-h-screen flex-col">
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-30 focus:rounded-full focus:bg-primario focus:px-4 focus:py-2 focus:text-sobre-primario"
@@ -37,58 +55,83 @@ export default function Diseno() {
         Saltar al contenido
       </a>
 
+      <header className="sticky top-0 z-20 border-b border-borde bg-superficie/95 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-4 px-5 py-3">
+          <Link to="/" aria-label="AhorraYa, ir al inicio" className="shrink-0">
+            <Marca />
+          </Link>
+
+          <nav aria-label="Secciones" className="ml-4 hidden items-center gap-1 md:flex">
+            {secciones.map(({ a, texto, fin }) => (
+              <NavLink key={a} to={a} end={fin} className={claseEnlaceSuperior}>
+                {texto}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="ml-auto flex items-center gap-2">
+            <AjustarLetra />
+            <CambiarTema />
+            {cuenta && (
+              <NavLink
+                to={cuenta.a}
+                className={({ isActive }) =>
+                  `hidden min-h-11 items-center gap-2 rounded-full px-5 font-semibold transition md:inline-flex ${isActive ? 'bg-tinta text-papel' : 'bg-marcador text-sobre-marcador hover:brightness-105'}`
+                }
+              >
+                <cuenta.Icono className="h-5 w-5" />
+                {cuenta.texto}
+              </NavLink>
+            )}
+          </div>
+        </div>
+      </header>
+
       <nav
-        aria-label="Cuenta"
-        className="fixed inset-x-3 bottom-3 z-20 flex items-center justify-around gap-1 rounded-full bg-barra-lateral p-1.5 shadow-[var(--sombra-grande)] md:inset-x-auto md:inset-y-0 md:bottom-0 md:left-0 md:w-24 md:flex-col md:justify-start md:gap-1 md:rounded-none md:px-0 md:py-6 md:shadow-none"
+        aria-label="Secciones en el celular"
+        className="fixed inset-x-0 bottom-0 z-20 flex items-stretch justify-around border-t border-borde bg-superficie px-1 pb-[env(safe-area-inset-bottom)] shadow-[var(--sombra-grande)] md:hidden"
       >
-        {elementos.map(({ a, texto, Icono, fin, alFinal }) => (
+        {movil.map(({ a, texto, Icono, fin }) => (
           <NavLink
             key={a}
             to={a}
             end={fin}
-            aria-label={texto}
-            title={texto}
             className={({ isActive }) =>
-              `relative grid h-12 w-12 place-items-center rounded-[20px] text-barra-lateral-fg transition hover:text-barra-lateral-fg-activo md:h-auto md:w-full md:grid-rows-[auto_auto] md:gap-1.5 md:rounded-none md:border-l-2 md:border-transparent md:py-3 md:text-[10px] md:font-semibold md:uppercase md:tracking-wider ${isActive ? 'text-barra-lateral-fg-activo md:border-ahorro' : ''} ${alFinal ? 'md:mt-auto' : ''}`
+              `flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-[0.72rem] font-semibold transition ${isActive ? 'text-tinta' : 'text-tinta-suave'}`
             }
           >
             {({ isActive }) => (
               <>
-                <Icono />
-                <span className="hidden md:block">{texto}</span>
-                {isActive && (
-                  <span className="absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-ahorro md:hidden" />
-                )}
+                <span
+                  className={`grid h-8 w-12 place-items-center rounded-full ${isActive ? 'bg-marcador text-sobre-marcador' : ''}`}
+                >
+                  <Icono className="h-5 w-5" />
+                </span>
+                {texto}
               </>
             )}
           </NavLink>
         ))}
       </nav>
 
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-5 py-4">
-        {pathname === '/' ? (
-          <span />
-        ) : (
-          <Link to="/" aria-label="AhorraYa, ir al inicio">
-            <Marca />
-          </Link>
+      <main id="contenido" className="mx-auto w-full max-w-6xl flex-1 px-5 pb-32 pt-6 md:pb-16">
+        {paso && (
+          <div className="mb-2">
+            <Pasos actual={paso} />
+          </div>
         )}
-        <CambiarTema />
-      </header>
-
-      <main id="contenido" className="mx-auto w-full max-w-5xl flex-1 px-5 pb-28 md:pb-16">
         <Outlet />
       </main>
 
-      <footer className="bg-black text-white/85">
-        <div className="mx-auto max-w-5xl px-5 pb-24 pt-10 text-xs leading-relaxed md:pb-10">
+      <footer className="border-t border-borde bg-superficie text-tinta-suave">
+        <div className="mx-auto max-w-6xl px-5 pb-28 pt-8 text-sm leading-relaxed md:pb-8">
           <p className="max-w-3xl">
             Los precios son de referencia: se toman de la tienda en línea de cada supermercado, sin ciudad seleccionada,
             y pueden ser distintos a los de la tienda física o a los de tu ciudad. Confirma siempre el precio final en
             la tienda. AhorraYa no está afiliado a ninguna de las tiendas.
           </p>
           <p className="mt-3">
-            <Link to="/privacidad" className="text-sm text-white underline underline-offset-2">
+            <Link to="/privacidad" className="font-semibold text-tinta underline underline-offset-2">
               Política de privacidad
             </Link>
           </p>

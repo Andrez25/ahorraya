@@ -21,8 +21,8 @@ export default function Favoritos() {
   }
 
   return (
-    <section className="pt-10">
-      <h1 className="text-4xl font-semibold tracking-tight">Favoritos</h1>
+    <section className="pt-4">
+      <h1 className="text-4xl font-bold tracking-tight">Favoritos</h1>
       <p className="mt-3 max-w-xl text-tinta-suave">
         Los productos que guardaste. Si alguno cuesta menos en otra tienda, te lo mostramos.
       </p>

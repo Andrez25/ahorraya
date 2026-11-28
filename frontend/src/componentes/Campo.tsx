@@ -15,7 +15,7 @@ export default function Campo({ id, etiqueta, valor, alCambiar, tipo = 'text', a
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-semibold">
+      <label htmlFor={id} className="mb-1.5 block font-semibold">
         {etiqueta}
       </label>
       <input

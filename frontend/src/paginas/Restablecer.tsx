@@ -55,8 +55,8 @@ export default function Restablecer() {
   }
 
   return (
-    <section className="mx-auto max-w-md pt-10">
-      <h1 className="text-4xl font-semibold tracking-tight">Crea tu contraseña nueva</h1>
+    <section className="tarjeta mx-auto mt-4 max-w-lg px-6 py-8 sm:px-10 sm:py-10">
+      <h1 className="text-4xl font-bold tracking-tight">Crea tu contraseña nueva</h1>
 
       <form onSubmit={enviar} noValidate className="mt-8 flex flex-col gap-5">
         <Campo

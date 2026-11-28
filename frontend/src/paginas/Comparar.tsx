@@ -24,8 +24,8 @@ export default function Comparar() {
   }
 
   return (
-    <section className="pt-6">
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Precios de «{q}»</h1>
+    <section>
+      <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Precios de «{q}»</h1>
       <PestanasBusqueda q={q} />
       <AvisoIngresar />
 

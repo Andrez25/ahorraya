@@ -28,7 +28,7 @@ function Lista({ elementos }: { elementos: string[] }) {
 export default function Privacidad() {
   return (
     <article className="max-w-2xl pt-10">
-      <h1 className="text-4xl font-semibold tracking-tight">Política de tratamiento de datos personales</h1>
+      <h1 className="text-4xl font-bold tracking-tight">Política de tratamiento de datos personales</h1>
       <p className="mt-3 text-tinta-suave">
         Versión {VERSION_POLITICA} · Vigente desde el {VIGENTE_DESDE}
       </p>

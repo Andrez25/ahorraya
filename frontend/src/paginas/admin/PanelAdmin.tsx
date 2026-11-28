@@ -16,8 +16,8 @@ function clase({ isActive }: { isActive: boolean }): string {
 
 export default function PanelAdmin() {
   return (
-    <section className="pt-10">
-      <h1 className="text-4xl font-semibold tracking-tight">Administración</h1>
+    <section className="pt-4">
+      <h1 className="text-4xl font-bold tracking-tight">Administración</h1>
 
       <nav aria-label="Secciones de administración" className="mt-5 flex flex-wrap gap-2">
         {secciones.map((seccion) => (

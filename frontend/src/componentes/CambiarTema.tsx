@@ -32,7 +32,7 @@ export default function CambiarTema() {
       type="button"
       onClick={alternar}
       aria-label={tema === 'oscuro' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-      className="boton-mini h-10 w-10"
+      className="boton-mini"
     >
       {tema === 'oscuro' ? <IconoSol className="h-5 w-5" /> : <IconoLuna className="h-5 w-5" />}
     </button>

@@ -1,51 +1,59 @@
 @import "tailwindcss";
-@import "@fontsource/ibm-plex-mono/400.css";
-@import "@fontsource/ibm-plex-mono/500.css";
-@import "@fontsource/ibm-plex-mono/600.css";
-@import "@fontsource/ibm-plex-mono/700.css";
 
 :root {
   color-scheme: light;
-  --papel: #ffffff;
+  --papel: #f2f5f4;
   --superficie: #ffffff;
-  --tinta: #121212;
-  --tinta-suave: #8a8a8a;
-  --borde: #e7e7e4;
-  --ahorro: #0e8f52;
+  --tinta: #16213b;
+  --tinta-suave: #5b6478;
+  --borde: #e3e8e6;
+  --borde-fuerte: #c9d1ce;
+  --ahorro: #0e7a50;
   --alerta: #c23b2e;
-  --primario: var(--tinta);
-  --sobre-primario: var(--papel);
-  --barra-lateral-bg: #121212;
-  --barra-lateral-fg: #a8a8a8;
-  --barra-lateral-fg-activo: #ffffff;
-  --sombra-sm: rgba(18, 18, 18, 0.07) 0 1px 3px 0;
-  --sombra-card: rgba(18, 18, 18, 0.08) 0 10px 24px -16px, rgba(18, 18, 18, 0.06) 0 2px 6px -2px;
-  --sombra-grande: rgba(18, 18, 18, 0.16) 0 20px 44px -20px;
+  --primario: #16213b;
+  --sobre-primario: #ffffff;
+  --destacado: #16213b;
+  --sobre-destacado: #f1f3f8;
+  --sobre-destacado-suave: #c3cad8;
+  --ahorro-destacado: #46e0a0;
+  --sobre-ahorro-destacado: #0b2a1f;
+  --barra-lateral-bg: #ffffff;
+  --barra-lateral-fg: #5b6478;
+  --barra-lateral-fg-activo: #16213b;
+  --sombra-sm: rgba(22, 33, 59, 0.06) 0 1px 3px 0;
+  --sombra-card: rgba(22, 33, 59, 0.06) 0 12px 28px -18px, rgba(22, 33, 59, 0.05) 0 2px 6px -2px;
+  --sombra-grande: rgba(22, 33, 59, 0.16) 0 20px 44px -20px;
   --sombra-marcador: rgba(255, 200, 0, 0.4) 0 4px 20px 0;
 }
 
 :root[data-tema="oscuro"] {
   color-scheme: dark;
-  --papel: #0b0b0d;
-  --superficie: #141416;
-  --tinta: #f2f2f0;
-  --tinta-suave: #93939a;
-  --borde: #26262a;
-  --ahorro: #3ee39a;
+  --papel: #0e1322;
+  --superficie: #182036;
+  --tinta: #eef1f7;
+  --tinta-suave: #a8b0c2;
+  --borde: #2a3350;
+  --borde-fuerte: #3a4566;
+  --ahorro: #46e0a0;
   --alerta: #ff8a7a;
-  --primario: var(--tinta);
-  --sobre-primario: var(--papel);
-  --barra-lateral-bg: #19191c;
-  --barra-lateral-fg: #85858c;
+  --primario: #ffe04a;
+  --sobre-primario: #16213b;
+  --destacado: #232d4a;
+  --sobre-destacado: #f1f3f8;
+  --sobre-destacado-suave: #c3cad8;
+  --ahorro-destacado: #46e0a0;
+  --sobre-ahorro-destacado: #0b2a1f;
+  --barra-lateral-bg: #182036;
+  --barra-lateral-fg: #a8b0c2;
   --barra-lateral-fg-activo: #ffffff;
   --sombra-sm: rgba(0, 0, 0, 0.4) 0 2px 8px 0;
-  --sombra-card: rgba(0, 0, 0, 0.5) 0 4px 6px -1px, rgba(0, 0, 0, 0.5) 0 2px 4px -2px;
+  --sombra-card: rgba(0, 0, 0, 0.45) 0 6px 16px -8px;
   --sombra-grande: rgba(0, 0, 0, 0.5) 0 4px 24px 0;
   --sombra-marcador: rgba(255, 224, 74, 0.2) 0 4px 24px 0;
 }
 
 @theme inline {
-  --font-sans: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
   --color-papel: var(--papel);
   --color-superficie: var(--superficie);
   --color-tinta: var(--tinta);
@@ -58,16 +66,28 @@
   --color-barra-lateral: var(--barra-lateral-bg);
   --color-barra-lateral-fg: var(--barra-lateral-fg);
   --color-barra-lateral-fg-activo: var(--barra-lateral-fg-activo);
+  --color-borde-fuerte: var(--borde-fuerte);
+  --color-destacado: var(--destacado);
+  --color-sobre-destacado: var(--sobre-destacado);
+  --color-sobre-destacado-suave: var(--sobre-destacado-suave);
+  --color-ahorro-destacado: var(--ahorro-destacado);
+  --color-sobre-ahorro-destacado: var(--sobre-ahorro-destacado);
   --color-marcador: #ffe04a;
   --color-sobre-marcador: #16213b;
 }
 
 @layer base {
+  html {
+    font-size: 16px;
+  }
+  html[data-letra="grande"] {
+    font-size: 19px;
+  }
   body {
     @apply bg-papel font-sans text-tinta antialiased;
-    font-size: 15.5px;
-    line-height: 1.45;
-    letter-spacing: -0.01em;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    letter-spacing: -0.005em;
   }
 
   h1,
@@ -77,15 +97,16 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-ahorro);
-    outline-offset: 2px;
+    outline: 3px solid var(--color-tinta);
+    outline-offset: 3px;
   }
 }
 
 @layer components {
   .boton {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-primario px-6 py-3 font-semibold text-sobre-primario transition;
-    box-shadow: rgba(18, 18, 18, 0.18) 0 10px 20px -12px;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-primario px-7 font-semibold text-sobre-primario transition;
+    min-height: 3.5rem;
+    box-shadow: rgba(22, 33, 59, 0.2) 0 10px 20px -12px;
   }
   .boton:hover:not(:disabled) {
     filter: brightness(1.15);
@@ -102,25 +123,36 @@
     box-shadow: none;
   }
   .boton-sm {
-    padding: 6px 16px;
-    font-size: 14px;
+    min-height: 2.75rem;
+    padding: 0 1.25rem;
+    font-size: 0.95rem;
+  }
+  .boton-marcador {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-marcador px-7 font-semibold text-sobre-marcador transition;
+    min-height: 3.5rem;
+    box-shadow: var(--sombra-marcador);
+  }
+  .boton-marcador:hover:not(:disabled) {
+    filter: brightness(1.04);
   }
 
   .boton-secundario,
   .boton-chico,
   .boton-mini {
     @apply inline-flex items-center justify-center rounded-full bg-superficie font-semibold text-tinta transition;
-    border: 1px solid var(--borde);
+    border: 1.5px solid var(--borde-fuerte);
     box-shadow: var(--sombra-sm);
   }
   .boton-secundario {
-    @apply gap-2 px-5 py-3;
+    @apply gap-2 px-6;
+    min-height: 3.5rem;
   }
   .boton-chico {
-    @apply px-3 py-1 text-sm;
+    @apply gap-1.5 px-4 text-sm;
+    min-height: 2.75rem;
   }
   .boton-mini {
-    @apply h-9 w-9;
+    @apply h-11 w-11 text-xl;
   }
   .boton-secundario:hover:not(:disabled),
   .boton-chico:hover:not(:disabled),
@@ -135,15 +167,17 @@
   }
 
   .boton-peligro {
-    @apply inline-flex items-center justify-center rounded-full bg-superficie px-5 py-3 font-semibold text-alerta transition;
+    @apply inline-flex items-center justify-center rounded-full bg-superficie px-6 font-semibold text-alerta transition;
+    min-height: 3.5rem;
     border: 1px solid var(--color-alerta);
   }
   .boton-peligro:hover:not(:disabled) {
     background: var(--color-alerta);
-    color: var(--papel);
+    color: #ffffff;
   }
   .boton-peligro-lleno {
-    @apply inline-flex items-center justify-center rounded-full bg-alerta px-5 py-3 font-semibold text-papel transition;
+    @apply inline-flex items-center justify-center rounded-full bg-alerta px-6 font-semibold text-white transition;
+    min-height: 3.5rem;
   }
   .boton-peligro-lleno:disabled,
   .boton-peligro:disabled {
@@ -152,12 +186,17 @@
   }
 
   .campo {
-    @apply rounded-full bg-superficie px-5 py-3 text-tinta placeholder:text-tinta-suave;
-    border: 1px solid var(--borde);
+    @apply rounded-full bg-superficie px-5 text-tinta placeholder:text-tinta-suave;
+    min-height: 3.5rem;
+    border: 1.5px solid var(--borde-fuerte);
+  }
+  .campo:focus {
+    border-color: var(--color-tinta);
   }
   .campo-chico {
-    padding: 6px 14px;
-    font-size: 14px;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    font-size: 0.95rem;
   }
   .campo[aria-invalid="true"] {
     border-color: var(--color-alerta);
@@ -170,21 +209,28 @@
     box-shadow: var(--sombra-card);
   }
   .tarjeta {
-    @apply rounded-2xl;
+    @apply rounded-[28px];
   }
   .tarjeta-fila {
-    @apply rounded-xl px-5 py-4;
+    @apply rounded-[22px] px-5 py-5 sm:px-6;
+  }
+  .tarjeta-destacada {
+    @apply rounded-[28px] bg-destacado px-6 py-6 text-sobre-destacado sm:px-8;
+    box-shadow: var(--sombra-grande);
+  }
+  .pildora-ahorro {
+    @apply inline-flex items-center gap-1.5 rounded-full bg-ahorro-destacado px-4 py-1.5 font-bold text-sobre-ahorro-destacado;
   }
   .lista-tarjetas {
     display: grid;
-    gap: 10px;
+    gap: 12px;
   }
 
   .etiqueta-marcador {
-    @apply inline-block rounded-full bg-marcador px-3 py-0.5 text-xs font-semibold text-sobre-marcador;
+    @apply inline-block rounded-full bg-marcador px-3 py-1 text-sm font-semibold text-sobre-marcador;
   }
   .etiqueta-ahorro {
-    @apply inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-xs font-bold text-ahorro;
+    @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-bold text-ahorro;
     border: 1px solid color-mix(in srgb, var(--ahorro) 45%, transparent);
     background: color-mix(in srgb, var(--ahorro) 12%, transparent);
   }
@@ -192,12 +238,13 @@
     content: "\2713";
   }
   .pildora {
-    @apply inline-flex items-center rounded-full bg-superficie px-4 py-2 text-tinta transition;
-    border: 1px solid var(--borde);
+    @apply inline-flex items-center rounded-full bg-superficie px-5 font-medium text-tinta transition;
+    min-height: 2.75rem;
+    border: 1.5px solid var(--borde-fuerte);
     box-shadow: var(--sombra-sm);
   }
   .pildora:hover {
-    background: var(--papel);
+    border-color: var(--color-tinta);
   }
 }
 

@@ -83,11 +83,11 @@ export default function Historial() {
   }
 
   return (
-    <section className="pt-6">
+    <section className="pt-4">
       <button type="button" onClick={volver} className="text-sm text-tinta-suave underline underline-offset-2 hover:text-tinta">
         {puedeVolver ? 'Volver a los resultados' : 'Ir al inicio'}
       </button>
-      <h1 className="mt-3 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{nombre}</h1>
+      <h1 className="mt-3 text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{nombre}</h1>
       {tienda && <p className="mt-1 text-lg text-tinta-suave">Historial de precios en {tienda}</p>}
 
       <div className="mt-6">

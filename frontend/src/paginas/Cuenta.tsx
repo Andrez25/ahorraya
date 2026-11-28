@@ -17,8 +17,8 @@ export default function Cuenta() {
   }
 
   return (
-    <section className="max-w-xl pt-10">
-      <h1 className="text-4xl font-semibold tracking-tight">Mi cuenta</h1>
+    <section className="tarjeta mt-4 max-w-2xl px-6 py-8 sm:px-10">
+      <h1 className="text-4xl font-bold tracking-tight">Mi cuenta</h1>
       <DatosCuenta usuario={usuario} />
       <FormularioNombre nombreInicial={usuario.nombre} />
       <FormularioContrasena />

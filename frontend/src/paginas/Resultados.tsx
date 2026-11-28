@@ -7,6 +7,7 @@ import FilaProducto from '../componentes/FilaProducto'
 import Paginador from '../componentes/Paginador'
 import PestanasBusqueda from '../componentes/PestanasBusqueda'
 import { LONGITUD_MINIMA_BUSQUEDA, leerOrden, leerPagina, leerUnidad } from '../lib/busqueda'
+import { nombreUnidad, pesos, tituloProducto } from '../lib/formato'
 
 const ORDENES_SIN_MAS_BARATO = new Set<Orden>(['nombre', 'precio_desc'])
 
@@ -34,9 +35,12 @@ export default function Resultados() {
     return indice === 0 && pagina === 1 && !ORDENES_SIN_MAS_BARATO.has(orden)
   }
 
+  const primero = productos[0]
+  const resumen = primero && esMasBarato(0) ? primero : null
+
   return (
-    <section className="pt-6">
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Precios de «{q}»</h1>
+    <section>
+      <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Precios de «{q}»</h1>
       <PestanasBusqueda q={q} />
       <AvisoIngresar />
 
@@ -72,6 +76,24 @@ export default function Resultados() {
         <p className="mt-10 text-lg">
           No encontramos productos para «{q}». Prueba con otra palabra, por ejemplo el nombre general del producto.
         </p>
+      )}
+
+      {resumen && (
+        <div className="tarjeta-destacada mt-6" aria-live="polite">
+          <p className="text-sm font-semibold uppercase tracking-wider text-sobre-destacado-suave">Donde sale más barato</p>
+          <p className="mt-1 text-xl font-bold leading-snug sm:text-2xl">{tituloProducto(resumen.nombre)}</p>
+          <p className="mt-3 flex flex-wrap items-center gap-3">
+            <span className="text-2xl font-bold sm:text-3xl">
+              {resumen.tienda_nombre} · <span className="tabular-nums">{pesos(resumen.precio)}</span>
+            </span>
+            {esPorUnidad && resumen.precio_por_unidad !== null && resumen.unidad_medida !== null && (
+              <span className="pildora-ahorro">
+                {pesos(resumen.precio_por_unidad)} por {nombreUnidad(resumen.unidad_medida)}
+              </span>
+            )}
+          </p>
+          <p className="mt-3 text-sobre-destacado-suave">Abajo ves todos los precios, del más barato al más caro.</p>
+        </div>
       )}
 
       {productos.length > 0 && (
