@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { useAhorrosDestacados } from '../api/destacados'
 import { IconoFlecha } from '../componentes/Iconos'
-import TarjetaAhorro from '../componentes/TarjetaAhorro'
 import { LONGITUD_MAXIMA_BUSQUEDA, LONGITUD_MINIMA_BUSQUEDA, rutaBusqueda } from '../lib/busqueda'
 
 const SUGERENCIAS = ['arroz', 'aceite', 'leche', 'huevos', 'café', 'detergente']
@@ -17,8 +15,6 @@ const PASOS_AHORRO = [
 export default function Inicio() {
   const [texto, setTexto] = useState('')
   const navegar = useNavigate()
-  const { ahorros } = useAhorrosDestacados()
-  const destacados = ahorros.slice(0, 8)
 
   function buscar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
@@ -83,18 +79,6 @@ export default function Inicio() {
           ))}
         </ol>
       </section>
-
-      {destacados.length > 0 && (
-        <section className="mt-12">
-          <h2 className="text-2xl font-bold tracking-tight">Ahorros de hoy</h2>
-          <p className="mt-1 text-tinta-suave">El mismo producto, más barato en otra tienda.</p>
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {destacados.map((ahorro) => (
-              <TarjetaAhorro key={ahorro.grupo.ean} ahorro={ahorro} className="block" />
-            ))}
-          </div>
-        </section>
-      )}
     </>
   )
 }
